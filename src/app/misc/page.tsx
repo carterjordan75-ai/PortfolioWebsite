@@ -11,7 +11,16 @@ import FooterBlurb from '@/components/FooterBlurb'
 import { useDarkMode } from '@/contexts/DarkModeContext'
 import { useEditMode } from '@/contexts/EditModeContext'
 
-type MediaItem = { src: string; type: 'video' | 'image'; title: string; year: number; medium?: string | string[] }
+type MediaItem = {
+  src: string
+  type: 'video' | 'image'
+  title: string
+  year: number
+  medium?: string | string[]
+  // Ticked off in admin or in on-page edit mode: stays in the store (and
+  // the file stays referenced), but the public gallery doesn't show it.
+  hidden?: boolean
+}
 
 // Same hover palette the /indexx rows cycle through. Each filter-dropdown
 // option gets one based on its position so hovering the list reads as
@@ -44,6 +53,7 @@ function MediaPanel({
   onReplace,
   onReorder,
   onTagChange,
+  onToggleHidden,
 }: {
   media: MediaItem[]
   side: 'left' | 'right'
@@ -63,6 +73,9 @@ function MediaPanel({
   // Update an item's project tag (its `title` field). Called when the
   // tag editor on a gallery tile commits a change in edit mode.
   onTagChange?: (src: string, newTitle: string) => void
+  // Tick an item on/off the public gallery (edit mode only — hidden items
+  // are dimmed in the grid rather than vanishing, so they can come back).
+  onToggleHidden?: (src: string) => void
 }) {
   const [index, setIndex] = useState(0)
   const [prevIndex, setPrevIndex] = useState<number | null>(null)
@@ -636,10 +649,12 @@ function MediaPanel({
                 {/* Inner media wrapper — parallax doubled to keep pace with the
                     bigger outer lift. The outer tile springs out 24% with overshoot
                     in 420ms; this slowly opens 14% over 900ms so the imagery keeps
-                    unfolding after the tile settles. */}
+                    unfolding after the tile settles. Hidden items (edit mode
+                    only — the public view filters them out upstream) are
+                    dimmed rather than removed, so they can be ticked back. */}
                 <div
                   className="absolute inset-0 transition-transform duration-[900ms] ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.14]"
-                  style={{ willChange: 'transform' }}
+                  style={{ willChange: 'transform', opacity: editMode && item.hidden ? 0.3 : 1 }}
                 >
                   {item.type === 'video' ? (
                     <video
@@ -702,6 +717,27 @@ function MediaPanel({
                         <polyline points="1 20 1 14 7 14"/>
                         <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>
                       </svg>
+                    </button>
+                    {/* Tick the piece on/off the public gallery. Sits next
+                        to Replace; the tile stays here (dimmed) so it can
+                        be ticked back on. */}
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        onToggleHidden?.(item.src)
+                      }}
+                      onMouseDown={(e) => e.stopPropagation()}
+                      title={item.hidden ? 'Hidden from the gallery — click to show' : 'Showing in the gallery — click to hide (keeps the piece)'}
+                      className="absolute top-1.5 left-9 h-6 px-1.5 rounded-full flex items-center justify-center text-[8px] font-bold uppercase tracking-[0.06em] text-white"
+                      style={{
+                        background: item.hidden ? 'rgba(245,158,11,0.9)' : 'rgba(0,0,0,0.6)',
+                        border: '1px solid rgba(255,255,255,0.3)',
+                        zIndex: 3,
+                        color: item.hidden ? '#000' : '#fff',
+                      }}
+                    >
+                      {item.hidden ? 'Show' : 'Hide'}
                     </button>
                     {/* Drag handle hint — top-centre dots icon (moved up
                         to make room for the tag editor at the bottom). */}
@@ -1013,8 +1049,19 @@ export default function ExperimentsPage() {
     return originalCombined
   }, [pendingChanges, originalCombined])
 
-  const left = useMemo(() => combined.filter(isGenerative), [combined])
-  const right = useMemo(() => combined.filter(m => !isGenerative(m)), [combined])
+  // Edit mode shows EVERYTHING (hidden items dimmed, so they can be
+  // ticked back on); the public view skips hidden items. Reorders only
+  // happen in edit mode, where the panel list is exactly
+  // combined.filter(isGenerative) — the same split handleReorder maps
+  // back with — so positional splicing stays sound.
+  const left = useMemo(
+    () => combined.filter(m => isGenerative(m) && (editMode || !m.hidden)),
+    [combined, editMode],
+  )
+  const right = useMemo(
+    () => combined.filter(m => !isGenerative(m) && (editMode || !m.hidden)),
+    [combined, editMode],
+  )
   const [loading, setLoading] = useState(true)
 
   // Queue an items change into pendingChanges. Also computes which srcs
@@ -1074,6 +1121,13 @@ export default function ExperimentsPage() {
     queueItems(next)
   }, [combined, queueItems])
 
+  // Tick an item on/off the public gallery. Queued like every other edit,
+  // so Save All commits it and Discard reverts it.
+  const handleToggleHidden = useCallback((src: string) => {
+    const next = combined.map(m => m.src === src ? { ...m, hidden: m.hidden ? undefined : true } : m)
+    queueItems(next)
+  }, [combined, queueItems])
+
   useEffect(() => {
     // Pull both /api/misc AND /api/projects so we can surface featured-project
     // media on /misc even if the auto-mirror missed a batch (which was the
@@ -1124,6 +1178,8 @@ export default function ExperimentsPage() {
           for (const m of media) {
             if (!m.path) continue
             if (tombstones.has(m.path)) continue
+            // Ticked off in the project — don't resurface it here either.
+            if ((m as { hidden?: boolean }).hidden) continue
             const isVideo = /\.(mp4|webm|mov|m4v)$/i.test(m.path) || /\.(mp4|webm|mov|m4v)$/i.test(m.name || '')
             featuredProjectItems.push({
               src: m.path,
@@ -1209,6 +1265,7 @@ export default function ExperimentsPage() {
             onReplace={handleReplace}
             onReorder={(newOrder) => handleReorder(isGenerative, newOrder)}
             onTagChange={handleTagChange}
+            onToggleHidden={handleToggleHidden}
           />
           <MediaPanel
             media={right}
@@ -1224,6 +1281,7 @@ export default function ExperimentsPage() {
             onReplace={handleReplace}
             onReorder={(newOrder) => handleReorder(m => !isGenerative(m), newOrder)}
             onTagChange={handleTagChange}
+            onToggleHidden={handleToggleHidden}
           />
         </div>
 

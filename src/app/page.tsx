@@ -23,6 +23,9 @@ type HomeVideo = {
   // One line under the title, set per video in the admin panel. Home
   // page only — the project page never reads it.
   blurb?: string
+  // Ticked off in the admin panel: the row keeps its place, title and
+  // button, but the home page skips it entirely.
+  hidden?: boolean
 }
 
 // ─── Scroll-reactive number rail ─────────────────────────────────────
@@ -217,7 +220,9 @@ export default function Home() {
       .finally(() => setLoading(false))
   }, [])
 
-  const playlist: HomeVideo[] = homeVideos
+  // Hidden rows stay in the admin list (slot, title, button all kept) but
+  // never reach the reel.
+  const playlist: HomeVideo[] = homeVideos.filter(v => !v.hidden)
   // Triple the playlist so we can loop scroll silently. The user always lives
   // in the middle copy (sections [N, 2N-1]); the first copy (0..N-1) and last
   // copy (2N..3N-1) act as buffers. When the user scrolls into a buffer copy,

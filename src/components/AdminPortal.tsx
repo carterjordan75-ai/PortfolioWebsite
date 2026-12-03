@@ -368,6 +368,9 @@ type HomeVideo = {
   // what the project page says about the work. Keeping it here means it
   // cannot leak onto /work/<slug> by being in scope.
   blurb?: string
+  // Ticked off: the row keeps its slot and settings here, the home page
+  // skips it. The file stays referenced, so the orphan sweep leaves it be.
+  hidden?: boolean
 }
 
 const HOME_VIDEO_CATEGORIES = ['3D & Motion', 'Generative Film'] as const
@@ -431,8 +434,8 @@ function HomePagePanel() {
   // Debounced auto-save for inline-edited rows
   const persistTimerRef = useRef<number | null>(null)
 
-  useEffect(() => {
-    fetch('/api/pages')
+  const loadVideos = useCallback(() => {
+    fetch('/api/pages', { cache: 'no-store' })
       .then(r => r.json())
       .then(data => {
         const d = (data.pages || data)['home-page'] || {}
@@ -441,6 +444,7 @@ function HomePagePanel() {
       })
       .catch(() => setLoading(false))
   }, [])
+  useEffect(() => { loadVideos() }, [loadVideos])
 
   const persistRaw = async (next: HomeVideo[]) => {
     try {
@@ -615,7 +619,11 @@ function HomePagePanel() {
           )}
 
           {videos.map((v, i) => (
-            <div key={`${v.src}-${i}`} className="p-2 rounded-lg border border-white/8 bg-white/3 space-y-1.5">
+            <div
+              key={`${v.src}-${i}`}
+              className="p-2 rounded-lg border border-white/8 bg-white/3 space-y-1.5"
+              style={{ opacity: v.hidden ? 0.55 : 1 }}
+            >
               <div className="flex items-center gap-2">
                 <span className="text-white/30 text-[9px] font-mono w-5 flex-shrink-0">{String(i + 1).padStart(2, '0')}</span>
                 {/* The thumbnail is the replace button: click it to swap
@@ -641,6 +649,19 @@ function HomePagePanel() {
                   className={`${inputBase} flex-1 min-w-0`}
                 />
                 <div className="flex items-center gap-0.5 flex-shrink-0">
+                  {/* Tick the row on/off the home reel. The slot keeps its
+                      title, blurb, category and button either way. */}
+                  <button
+                    onClick={() => updateField(i, 'hidden', v.hidden ? undefined : true)}
+                    className={`px-1.5 h-5 flex items-center justify-center rounded text-[7px] uppercase tracking-[0.08em] font-bold border transition-colors ${
+                      v.hidden
+                        ? 'text-amber-300/90 border-amber-300/40 hover:bg-amber-300/10'
+                        : 'text-white/45 border-white/15 hover:text-white/80 hover:bg-white/10'
+                    }`}
+                    title={v.hidden ? 'Hidden from the home page — click to show' : 'Showing on the home page — click to hide (keeps the row)'}
+                  >
+                    {v.hidden ? 'Show' : 'Hide'}
+                  </button>
                   <button onClick={() => move(i, -1)} disabled={i === 0} className="text-white/40 hover:text-white/80 disabled:opacity-15 disabled:cursor-not-allowed text-[10px] w-5 h-5 flex items-center justify-center" aria-label="Move up">↑</button>
                   <button onClick={() => move(i, 1)} disabled={i === videos.length - 1} className="text-white/40 hover:text-white/80 disabled:opacity-15 disabled:cursor-not-allowed text-[10px] w-5 h-5 flex items-center justify-center" aria-label="Move down">↓</button>
                   <button onClick={() => remove(i)} className="text-red-400/40 hover:text-red-400 text-[10px] w-5 h-5 flex items-center justify-center ml-1" aria-label="Remove">✕</button>
@@ -808,6 +829,7 @@ function HomePagePanel() {
         initialType="video"
         initialSection={replaceSection}
         confirmLabel={replaceIdx !== null ? '⇄ Replace video' : undefined}
+        onMutated={loadVideos}
         onSelect={(items) => {
           if (replaceIdx !== null) handleReplacePick(items)
           else handleLibraryPick(items)
@@ -2116,6 +2138,9 @@ type MiscItem = {
   year: number
   medium: string[]
   fileName: string
+  // Ticked off: stays in this list (and in storage, still referenced),
+  // but the /misc page doesn't show it.
+  hidden?: boolean
 }
 
 function MiscUploadPanel() {
@@ -2239,6 +2264,14 @@ function MiscUploadPanel() {
       setStatus(`Removed ${dead.length}.`)
       window.dispatchEvent(new Event('admin-saved'))
     }
+  }
+
+  // Tick an item on/off the /misc page. The row keeps everything else.
+  const toggleHidden = async (idx: number) => {
+    const updated = items.map((it, j) =>
+      j === idx ? { ...it, hidden: it.hidden ? undefined : true } : it,
+    )
+    if (await saveItems(updated)) window.dispatchEvent(new Event('admin-saved'))
   }
 
   const saveItems = async (updated: MiscItem[], tombstones: string[] = []): Promise<boolean> => {
@@ -2738,12 +2771,22 @@ function MiscUploadPanel() {
                 >
                   {it.type === 'video' ? (
                     <video src={it.src} muted playsInline preload="metadata"
-                      className="w-full h-full object-cover" style={{ opacity: gone ? 0.15 : 1 }} />
+                      className="w-full h-full object-cover" style={{ opacity: gone ? 0.15 : it.hidden ? 0.35 : 1 }} />
                   ) : (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={it.src} alt={it.title || ''} loading="lazy"
-                      className="w-full h-full object-cover" style={{ opacity: gone ? 0.15 : 1 }} />
+                      className="w-full h-full object-cover" style={{ opacity: gone ? 0.15 : it.hidden ? 0.35 : 1 }} />
                   )}
+                  <button
+                    onClick={() => toggleHidden(i)}
+                    className="absolute top-1 right-1 px-1.5 py-0.5 rounded text-[7px] uppercase tracking-[0.08em] font-bold"
+                    style={it.hidden
+                      ? { background: 'rgba(245,158,11,0.85)', color: '#000' }
+                      : { background: 'rgba(0,0,0,0.55)', color: 'rgba(255,255,255,0.75)', border: '1px solid rgba(255,255,255,0.25)' }}
+                    title={it.hidden ? 'Hidden from /misc — click to show' : 'Showing on /misc — click to hide (keeps the row)'}
+                  >
+                    {it.hidden ? 'Show' : 'Hide'}
+                  </button>
                   {gone && (
                     <div className="absolute inset-0 flex flex-col items-center justify-center text-center px-1"
                       style={{ background: 'rgba(120,20,20,0.35)' }}>
@@ -3172,7 +3215,7 @@ function MiscUploadPanel() {
               }}
               className="flex items-center py-2 border-b border-white/5 hover:bg-white/3 transition-colors group"
               style={{
-                opacity: isInFlight ? 0.4 : 1,
+                opacity: isInFlight ? 0.4 : item.hidden ? 0.5 : 1,
                 background: selected.has(i) ? 'rgba(255,255,255,0.10)' : undefined,
                 boxShadow: selected.has(i) ? 'inset 2px 0 0 #ff69b4' : undefined,
                 borderTop: indicatorAbove ? '2px solid rgba(255,255,255,0.7)' : undefined,
@@ -3205,11 +3248,29 @@ function MiscUploadPanel() {
               </span>
               <span className="w-[4%] text-white/30 text-[8px] font-mono">{String(i + 1).padStart(2, '0')}</span>
               <span className="w-[6%] text-white/40 text-[8px]">{item.type === 'video' ? '🎬' : '🖼'}</span>
-              <span className="w-[27%] text-white/80 text-[10px] font-bold truncate pr-2">{item.title}</span>
+              <span className="w-[27%] text-white/80 text-[10px] font-bold truncate pr-2">
+                {item.hidden && (
+                  <span
+                    className="text-[7px] uppercase tracking-[0.08em] font-bold mr-1.5 px-1 py-0.5 rounded-sm align-middle"
+                    style={{ background: 'rgba(245,158,11,0.15)', color: 'rgb(251,191,36)', border: '1px solid rgba(251,191,36,0.4)' }}
+                    title="Not shown on /misc"
+                  >
+                    hidden
+                  </span>
+                )}
+                {item.title}
+              </span>
               <span className="w-[8%] text-white/40 text-[9px] font-mono">{item.year}</span>
               <span className="w-[14%] text-white/40 text-[8px]">{Array.isArray(item.medium) ? item.medium.join(' · ') : item.medium}</span>
               <span className="w-[18%] text-white/20 text-[7px] font-mono truncate">{item.fileName}</span>
               <div className="w-[16%] flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                <button
+                  onClick={() => toggleHidden(i)}
+                  className={`text-[8px] ml-1 ${item.hidden ? 'text-amber-300/80 hover:text-amber-300' : 'text-white/40 hover:text-white/80'}`}
+                  title={item.hidden ? 'Hidden from /misc — click to show' : 'Showing on /misc — click to hide (keeps the row)'}
+                >
+                  {item.hidden ? 'Show' : 'Hide'}
+                </button>
                 <button onClick={() => { setEditIdx(editIdx === i ? null : i); setNewTitle(item.title); setNewYear(item.year); setNewMedium(Array.isArray(item.medium) ? item.medium : [item.medium]) }} className="text-blue-400/50 text-[8px] hover:text-blue-400 ml-1">Edit</button>
                 <button onClick={() => handleDelete(i)} className="text-red-400/40 text-[8px] hover:text-red-400 ml-1">✕</button>
               </div>

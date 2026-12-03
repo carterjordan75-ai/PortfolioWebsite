@@ -1,22 +1,27 @@
 'use client'
 
-import { useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { upload } from '@vercel/blob/client'
 import { downloadAssetsZip } from '@/lib/downloadZip'
 import { prepareForUpload, type VideoQuality } from '@/lib/convertVideo'
 import { mirrorToMisc } from '@/lib/miscMirror'
-import MediaLibraryPicker from './MediaLibraryPicker'
+import MediaLibraryPicker, { sectionOf, MEDIA_EXT, formatSize, formatDate } from './MediaLibraryPicker'
 
 /**
  * In-page media manager for a single featured project.
  *
  * Opens as a right-side drawer on the project page when in edit mode. Lists
- * every media item the admin has uploaded for this project, with:
+ * every media item the admin has uploaded for this project — full filename,
+ * size and date added — with:
  *   - drag handle to reorder
- *   - "Replace" to upload a new file in place
- *   - delete (✕)
- *   - "Add" button at the end to extend the list
+ *   - Hide / Show to tick an item off/on the page (the slot keeps its
+ *     layout and the file stays in the folder; see `hidden` on the type)
+ *   - "Replace" to upload a new file in place, ⌕ to swap from the library
+ *   - delete (✕) — removes the ROW only; the file then shows under
+ *     "In this project's folder, not on the page", where + Place returns it
+ *   - "Add" buttons at the end to extend the list (uploads can land
+ *     hidden via the "Visible on page" tick)
  *
  * Every mutation persists immediately to /api/projects via the `update`
  * action (no batched save). Local state mirrors the saved list so the page
@@ -45,6 +50,22 @@ export type ProjectMediaItem = {
   // Opt-in per video: it suits a slow orbit or a build-up, and ruins
   // anything with a deliberate hard cut on the loop point.
   bounce?: boolean
+  // Ticked OFF the page: the item keeps its slot — order, aspect, width,
+  // row grouping, crop — and its file stays in the project folder, it
+  // just doesn't render on the public page. Because the item stays in
+  // the saved list, the file stays "referenced" and the Storage
+  // manager's orphan sweep can never mistake it for garbage.
+  hidden?: boolean
+}
+
+// What /api/storage-list returns per blob — used here to show each file's
+// size + date added, and to surface folder files that aren't on the page.
+type StorageMeta = {
+  pathname: string
+  url: string
+  size: number
+  uploadedAt?: string
+  referenced?: boolean
 }
 
 // Common aspect ratios offered in the per-item dropdown. The `value` is what
@@ -141,6 +162,59 @@ export default function ProjectMediaPanel({ slug, client, open, onClose, media, 
   // clips — the file is bigger but exactly what was exported. Non-MP4
   // files are never touched either way.
   const [videoQuality, setVideoQuality] = useState<VideoQuality | 'original'>('standard')
+  // Whether new uploads land visible on the page (default) or ticked off
+  // — in the folder and in this list, but hidden until shown. This is how
+  // media gets into a project's folder without being in the project.
+  const [placeVisible, setPlaceVisible] = useState(true)
+
+  // ── file metadata + folder contents ───────────────────────────────
+  // One storage-list fetch per open enriches every row with its size and
+  // the date it was added, and surfaces files sitting in this project's
+  // Blob folder that no slot points at (replaced-away files, stray
+  // uploads) so they can be placed back without re-uploading.
+  const [storageItems, setStorageItems] = useState<StorageMeta[]>([])
+  const loadStorage = useCallback(() => {
+    fetch('/api/storage-list')
+      .then(r => r.json())
+      .then(data => {
+        const all = (data.items || []) as StorageMeta[]
+        setStorageItems(all.filter(it => MEDIA_EXT.test(it.pathname)))
+      })
+      .catch(() => {})
+  }, [])
+  useEffect(() => {
+    if (open) loadStorage()
+  }, [open, loadStorage])
+
+  const metaByUrl = useMemo(() => {
+    const map = new Map<string, StorageMeta>()
+    for (const it of storageItems) map.set(it.url, it)
+    return map
+  }, [storageItems])
+
+  // Files in media/projects/<slug>/ that aren't on the page in any slot.
+  const folderLeftovers = useMemo(() => {
+    const placed = new Set(media.map(m => m.path).filter(Boolean))
+    return storageItems
+      .filter(it => sectionOf(it.pathname) === `projects/${slug}` && !placed.has(it.url))
+      .sort((a, b) => (b.uploadedAt || '').localeCompare(a.uploadedAt || ''))
+  }, [storageItems, media, slug])
+
+  const hiddenCount = useMemo(() => media.filter(m => m.hidden).length, [media])
+
+  // After a rename/move in the library drawer, the server has rewritten
+  // the project document — pull the fresh copy so this list doesn't keep
+  // dead URLs, and re-list storage for the new pathnames.
+  const refreshAfterManage = useCallback(async () => {
+    try {
+      const res = await fetch('/api/projects', { cache: 'no-store' })
+      const data = await res.json()
+      const proj = ((data.projects || []) as Array<{ slug?: string; media?: ProjectMediaItem[] }>)
+        .find(p => p.slug === slug)
+      if (proj && Array.isArray(proj.media)) onChange(proj.media)
+    } catch { /* the next open refetches anyway */ }
+    loadStorage()
+  }, [slug, onChange, loadStorage])
 
   // Stable short id for a new row group
   const makeRowId = () => `r${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`
@@ -287,6 +361,12 @@ export default function ProjectMediaPanel({ slug, client, open, onClose, media, 
         access: 'public',
         handleUploadUrl: '/api/upload-token',
       })
+      // The fresh file won't be in the storage-list snapshot we loaded on
+      // open — register it locally so its size/date show straight away.
+      setStorageItems(prev => [
+        ...prev,
+        { pathname: blob.pathname, url: blob.url, size: ready.size, uploadedAt: new Date().toISOString(), referenced: true },
+      ])
       return {
         name: blob.pathname.split('/').pop() || pathname.split('/').pop() || ready.name,
         path: blob.url,
@@ -322,7 +402,9 @@ export default function ProjectMediaPanel({ slug, client, open, onClose, media, 
     for (const file of Array.from(files)) {
       const item = await uploadFile(file)
       if (item) {
-        next.push(item)
+        // "Visible on page" unticked → the upload joins the list ticked
+        // off: in the folder, manageable here, invisible on the page.
+        next.push(placeVisible ? item : { ...item, hidden: true })
         count++
         // Mirror to Misc — same Blob URL, project name as title.
         if (mirrorOn && mirrorTags && item.path) {
@@ -344,7 +426,8 @@ export default function ProjectMediaPanel({ slug, client, open, onClose, media, 
     setUploading(false)
     if (count > 0) {
       const mirrorNote = mirrorOn ? ` · mirrored ${mirrored}/${count} to /misc` : ''
-      setStatus(`✓ Added ${count}${count < total ? ` (${total - count} failed)` : ''}${mirrorNote}`)
+      const hiddenNote = placeVisible ? '' : ' (hidden — press Show to place)'
+      setStatus(`✓ Added ${count}${count < total ? ` (${total - count} failed)` : ''}${hiddenNote}${mirrorNote}`)
       setTimeout(() => setStatus(null), 2400)
     }
   }
@@ -447,7 +530,10 @@ export default function ProjectMediaPanel({ slug, client, open, onClose, media, 
               <div>
                 <h3 className="text-[12px] font-bold uppercase tracking-[0.12em]">{client} — Media</h3>
                 <p className="text-white/40 text-[8px] mt-1 uppercase tracking-[0.1em]">
-                  {media.length} item{media.length !== 1 ? 's' : ''} · drag to reorder
+                  {media.length} item{media.length !== 1 ? 's' : ''}
+                  {hiddenCount > 0 ? ` · ${hiddenCount} hidden` : ''}
+                  {folderLeftovers.length > 0 ? ` · ${folderLeftovers.length} in folder only` : ''}
+                  {' · drag to reorder'}
                 </p>
               </div>
               <div className="flex items-center gap-2">
@@ -615,7 +701,7 @@ export default function ProjectMediaPanel({ slug, client, open, onClose, media, 
                     onDragEnd={() => { setDragSrc(null); setDragOver(null) }}
                     className="flex items-center gap-3 p-2 rounded-lg border border-white/8 bg-white/3 hover:bg-white/5 transition-colors group"
                     style={{
-                      opacity: dragSrc === i ? 0.4 : 1,
+                      opacity: dragSrc === i ? 0.4 : item.hidden ? 0.55 : 1,
                       borderLeft: inGroup ? `3px solid ${rowColor}` : '3px solid transparent',
                       borderTop: indicatorAbove ? '2px solid rgba(255,255,255,0.6)' : undefined,
                       borderBottom: indicatorBelow ? '2px solid rgba(255,255,255,0.6)' : undefined,
@@ -642,13 +728,36 @@ export default function ProjectMediaPanel({ slug, client, open, onClose, media, 
                       ))}
                     </div>
                     <div className="flex-1 min-w-0">
-                      <p className="text-white/80 text-[10px] truncate" title={item.name || item.path}>
+                      {/* Full filename, wrapped — never truncated. The
+                          size + date-added line under it comes from the
+                          storage listing fetched on open. */}
+                      <p className="text-white/80 text-[10px] break-all leading-snug" title={item.path}>
                         {String(i + 1).padStart(2, '0')} · {item.name || item.path?.split('/').pop()}
                       </p>
-                      <div className="flex items-center gap-2 mt-1">
+                      {(() => {
+                        const meta = item.path ? metaByUrl.get(item.path) : undefined
+                        const date = formatDate(meta?.uploadedAt)
+                        if (!meta || (!date && !(meta.size > 0))) return null
+                        return (
+                          <p className="text-white/35 text-[7px] uppercase tracking-[0.08em] mt-0.5">
+                            {meta.size > 0 ? formatSize(meta.size) : 'static file'}
+                            {date ? ` · added ${date}` : ''}
+                          </p>
+                        )
+                      })()}
+                      <div className="flex items-center gap-2 mt-1 flex-wrap">
                         <span className="text-white/30 text-[7px] uppercase tracking-[0.1em] flex-shrink-0">
                           {item.path ? (isVideo(item.path) ? 'Video' : 'Image') : '—'}
                         </span>
+                        {item.hidden && (
+                          <span
+                            className="text-[7px] uppercase tracking-[0.1em] font-bold px-1.5 py-0.5 rounded-sm flex-shrink-0"
+                            style={{ background: 'rgba(245,158,11,0.14)', color: 'rgb(251,191,36)', border: '1px solid rgba(251,191,36,0.4)' }}
+                            title="Not shown on the page — the file stays in the folder and the slot keeps its layout"
+                          >
+                            Hidden
+                          </span>
+                        )}
                         {rowLabel && (
                           <span
                             className="text-[7px] uppercase tracking-[0.1em] font-bold px-1.5 py-0.5 rounded-sm flex-shrink-0"
@@ -753,6 +862,24 @@ export default function ProjectMediaPanel({ slug, client, open, onClose, media, 
                     </div>
                     <button
                       onClick={() => {
+                        const next = media.map((m, j) =>
+                          j === i ? { ...m, hidden: m.hidden ? undefined : true } : m,
+                        )
+                        persist(next)
+                      }}
+                      className={`px-2.5 py-1 rounded text-[7px] uppercase tracking-[0.1em] font-bold border transition-all ${
+                        item.hidden
+                          ? 'text-amber-300/90 border-amber-300/35 hover:bg-amber-300/10'
+                          : 'text-white/55 border-white/20 hover:bg-white/10'
+                      }`}
+                      title={item.hidden
+                        ? 'Hidden on the page — click to show it again (its spot and layout were kept)'
+                        : 'Showing on the page — click to tick it off (keeps its spot, layout and file)'}
+                    >
+                      {item.hidden ? 'Show' : 'Hide'}
+                    </button>
+                    <button
+                      onClick={() => {
                         setReplacingIdx(i)
                         replaceFileRef.current?.click()
                       }}
@@ -781,6 +908,52 @@ export default function ProjectMediaPanel({ slug, client, open, onClose, media, 
                   </div>
                 )
               })}
+
+              {/* Files in this project's Blob folder that no slot points
+                  at — replaced-away files and stray uploads. They can be
+                  placed back without re-uploading. Removing a row above
+                  (✕) sends its file here rather than deleting anything;
+                  actually deleting files stays the Storage manager's job. */}
+              {folderLeftovers.length > 0 && (
+                <div className="pt-4 mt-3 border-t border-white/10 space-y-2">
+                  <p className="text-white/50 text-[8px] uppercase tracking-[0.12em] font-bold">
+                    In this project&apos;s folder, not on the page ({folderLeftovers.length})
+                  </p>
+                  {folderLeftovers.map((f) => {
+                    const fname = f.pathname.split('/').pop() || f.pathname
+                    const date = formatDate(f.uploadedAt)
+                    return (
+                      <div
+                        key={f.url}
+                        className="flex items-center gap-3 p-2 rounded-lg border border-dashed border-white/12 bg-white/2"
+                      >
+                        <div className="w-14 h-14 rounded overflow-hidden bg-black flex-shrink-0">
+                          {isVideo(f.pathname) ? (
+                            <video src={f.url} muted className="w-full h-full object-cover" />
+                          ) : (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img src={f.url} alt="" className="w-full h-full object-cover" loading="lazy" />
+                          )}
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <p className="text-white/70 text-[10px] break-all leading-snug">{fname}</p>
+                          <p className="text-white/35 text-[7px] uppercase tracking-[0.08em] mt-0.5">
+                            {f.size > 0 ? formatSize(f.size) : ''}
+                            {date ? `${f.size > 0 ? ' · ' : ''}added ${date}` : ''}
+                          </p>
+                        </div>
+                        <button
+                          onClick={() => persist([...media, { name: fname, path: f.url }])}
+                          className="px-2.5 py-1 rounded text-[7px] uppercase tracking-[0.1em] font-bold text-green-400/80 border border-green-400/30 hover:bg-green-400/10 transition-all flex-shrink-0"
+                          title="Add this file to the page (it keeps its existing URL — no re-upload)"
+                        >
+                          + Place
+                        </button>
+                      </div>
+                    )
+                  })}
+                </div>
+              )}
             </div>
 
             {/* Footer: upload quality + mirror toggle + Add button */}
@@ -799,6 +972,21 @@ export default function ProjectMediaPanel({ slug, client, open, onClose, media, 
                   <option value="hero" className="bg-zinc-900">Compressed — high quality</option>
                   <option value="original" className="bg-zinc-900">Original — no compression</option>
                 </select>
+                {/* Untick to stock the project's folder without changing
+                    the page: uploads join the list ticked off (Hidden)
+                    and can be shown later with one click. */}
+                <label
+                  className="flex items-center gap-1.5 text-white/70 cursor-pointer select-none flex-shrink-0"
+                  title="Unticked: uploads land hidden — in the folder and in this list, but not on the page until you press Show"
+                >
+                  <input
+                    type="checkbox"
+                    checked={placeVisible}
+                    onChange={(e) => setPlaceVisible(e.target.checked)}
+                    className="accent-blue-400"
+                  />
+                  Visible on page
+                </label>
               </div>
               {/* Mirror-to-Misc inline controls. Always visible so the user
                   can see whether the next upload will be mirrored and edit
@@ -886,6 +1074,7 @@ export default function ProjectMediaPanel({ slug, client, open, onClose, media, 
                 : undefined
             }
             confirmLabel={replaceLibIdx !== null ? '⇄ Replace with this file' : undefined}
+            onMutated={() => void refreshAfterManage()}
             onSelect={(picks) => {
               if (replaceLibIdx !== null) void handleLibraryReplace(replaceLibIdx, picks)
               else void handleLibraryPick(picks)

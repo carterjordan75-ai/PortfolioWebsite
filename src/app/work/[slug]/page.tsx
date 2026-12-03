@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useMemo } from 'react'
 import { notFound, useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { projects } from '@/data/projects'
@@ -244,12 +244,22 @@ export default function ProjectPage({ params }: { params: { slug: string } }) {
     return () => window.removeEventListener('keydown', onKey)
   }, [expandedMedia])
 
+  // What the PAGE shows: items with a file that aren't ticked off. The
+  // media drawer still receives the raw list (hidden items are managed
+  // there); everything the page itself renders — the feed, the lightbox,
+  // the download, the audio handoff — indexes into this one list, so the
+  // numbering stays consistent end to end.
+  const visibleMedia = useMemo(
+    () => (localMedia ?? []).filter(m => !!m.path && !(m as { hidden?: boolean }).hidden),
+    [localMedia],
+  )
+
   // Scroll-driven audio handoff: whichever MediaBlock's center is closest
   // to the scroll container's center becomes activeAudioIdx — that's the
   // only video that gets to play audio. Listener is rAF-throttled so it
   // doesn't fire on every scroll tick; we also re-run on resize.
   useEffect(() => {
-    if (!localMedia || localMedia.length === 0) return
+    if (visibleMedia.length === 0) return
     const container = rightColRef.current
     if (!container) return
     let rafId: number | null = null
@@ -285,7 +295,7 @@ export default function ProjectPage({ params }: { params: { slug: string } }) {
       window.removeEventListener('resize', onScroll)
       if (rafId !== null) cancelAnimationFrame(rafId)
     }
-  }, [localMedia])
+  }, [visibleMedia])
 
   // Mirror the latest admin media into local state — used by the inline
   // media manager + by getProjectMedia() when rendering the page.
@@ -339,12 +349,11 @@ export default function ProjectPage({ params }: { params: { slug: string } }) {
   // The lightbox video lives in this component rather than inside
   // MediaBlock, so it needs its own ref and bounce driver. Both sit ABOVE
   // the early returns below — a hook after a conditional return changes
-  // call order between renders. That's also why this reads `localMedia`
-  // straight rather than `allMedia`, which isn't built until later; the
-  // filter matches how allMedia is indexed.
+  // call order between renders. Reads `visibleMedia`, the same list every
+  // rendered MediaBlock's idx points into.
   const lightboxVideoRef = useRef<HTMLVideoElement | null>(null)
   const lightboxItem =
-    expandedMedia !== null ? (localMedia ?? []).filter(m => !!m.path)[expandedMedia] : undefined
+    expandedMedia !== null ? visibleMedia[expandedMedia] : undefined
   const lightboxBounces =
     !!lightboxItem?.path &&
     classifyMedia(lightboxItem.path) === 'video' &&
@@ -401,8 +410,9 @@ export default function ProjectPage({ params }: { params: { slug: string } }) {
       const folderName = `${project.client.replace(/[^a-zA-Z0-9]/g, '_')}_${project.year}_XOXO`
       const folder = zip.folder(folderName)!
 
-      // Collect every uploaded media item that has a real src.
-      const items = (localMedia ?? [])
+      // Collect every media item the page shows (hidden items aren't on
+      // the page, so they aren't in the public download either).
+      const items = visibleMedia
         .map((m, i) => ({ name: m.name || `${String(i + 1).padStart(2, '0')}`, path: m.path }))
         .filter((m): m is { name: string; path: string } => !!m.path)
 
@@ -467,8 +477,7 @@ Contact: carterjordan75@gmail.com`
   const allMedia: {
     aspect: string; label: string; src: string; mediaType: 'video' | 'image'; bounce?: boolean
   }[] =
-    (localMedia ?? [])
-      .filter(m => !!m.path)
+    visibleMedia
       .map((m, i) => {
         const mediaType: 'video' | 'image' = classifyMedia(m.path!)
         const aspect = (m as { aspect?: string }).aspect || (mediaType === 'video' ? '16/9' : '4/3')
@@ -868,20 +877,24 @@ Contact: carterjordan75@gmail.com`
                   own aspect ratio, splitting width equally). Items without
                   a rowId render alone as their own row. No test-pool
                   fallback — empty projects show an empty-state hint. */}
-              {(localMedia ?? []).length === 0 ? (
+              {visibleMedia.length === 0 ? (
                 <div className="flex flex-col items-center justify-center py-16 px-4 text-center" style={{ opacity: 0.35 }}>
-                  <p className="text-[10px] uppercase tracking-[0.18em] font-bold mb-1">No media yet</p>
+                  <p className="text-[10px] uppercase tracking-[0.18em] font-bold mb-1">
+                    {(localMedia ?? []).length > 0 ? 'All media hidden' : 'No media yet'}
+                  </p>
                   <p className="text-[9px] uppercase tracking-[0.1em]" style={{ opacity: 0.7 }}>
                     Open admin → Work → this project → Add Media
                   </p>
                 </div>
               ) : (
                 (() => {
-                  // Walk the list and batch consecutive same-rowId items.
-                  type Row = { items: Array<{ item: NonNullable<typeof localMedia>[number]; idx: number }>; rowId?: string }
+                  // Walk the visible list and batch consecutive same-rowId
+                  // items. Indexes into visibleMedia — the list the
+                  // lightbox and audio handoff read too.
+                  type Row = { items: Array<{ item: (typeof visibleMedia)[number]; idx: number }>; rowId?: string }
                   const rows: Row[] = []
-                  for (let i = 0; i < localMedia!.length; i++) {
-                    const m = localMedia![i]
+                  for (let i = 0; i < visibleMedia.length; i++) {
+                    const m = visibleMedia[i]
                     if (!m.path) continue
                     const r = (m as { rowId?: string }).rowId
                     const last = rows[rows.length - 1]
