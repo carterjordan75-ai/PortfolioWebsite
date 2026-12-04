@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, useMemo } from 'react'
 import Link from 'next/link'
 import PageTransition from '@/components/PageTransition'
 import EmailPopup from '@/components/EmailPopup'
@@ -280,7 +280,9 @@ export default function Home() {
     const container = scrollContainerRef.current
     if (!container) return
 
-    const maybeShift = () => {
+    let shifting = false
+    const maybeShift = async () => {
+      if (shifting) return
       // Read the actual scroll position, not the React state — that way the
       // shift is based on where the snap *settled*, not where the IO last
       // fired (the IO often fires mid-animation).
@@ -293,11 +295,36 @@ export default function Home() {
       if (shiftTo < 0) return
       const el = sectionRefs.current[shiftTo]
       if (!el) return
-      const prev = container.style.scrollBehavior
-      container.style.scrollBehavior = 'auto'
-      container.scrollTop = el.offsetTop
-      requestAnimationFrame(() => { container.style.scrollBehavior = prev })
-      setActiveIdx(shiftTo)
+      shifting = true
+      try {
+        // Land on the SAME frame. The twin was usually pre-synced when
+        // the user entered the buffer copy; if it has drifted, freeze the
+        // visible copy, seek the twin to that exact frame and wait for
+        // the seek before jumping — a held frame for a moment, never a
+        // visible jump back to an earlier point in the clip.
+        const src = sectionRefs.current[settledIdx]?.querySelector('video') as HTMLVideoElement | null
+        const dst = el.querySelector('video') as HTMLVideoElement | null
+        if (src && dst) {
+          if (dst.paused || Math.abs(dst.currentTime - src.currentTime) > 0.05) {
+            src.pause()
+            const seeked = new Promise<void>(resolve => {
+              const done = () => { dst.removeEventListener('seeked', done); resolve() }
+              dst.addEventListener('seeked', done)
+              setTimeout(done, 600)
+            })
+            dst.currentTime = src.currentTime
+            await seeked
+          }
+          dst.play().catch(() => {})
+        }
+        const prev = container.style.scrollBehavior
+        container.style.scrollBehavior = 'auto'
+        container.scrollTop = el.offsetTop
+        requestAnimationFrame(() => { container.style.scrollBehavior = prev })
+        setActiveIdx(shiftTo)
+      } finally {
+        shifting = false
+      }
     }
 
     // Prefer native scrollend if available (precise; fires once when scroll
@@ -319,47 +346,49 @@ export default function Home() {
     }
   }, [N])
 
-  // Keep every triple-playlist video playing continuously and synced.
-  // Pausing the non-active copies was the source of the loop flicker:
-  // when the silent-shift teleported the user from copy 3 to copy 2 of
-  // the same video, copy 3 was at currentTime=X (mid-clip) but copy 2
-  // had been paused at 0 — the jump from X to 0 was visible.
-  // Strategy: make every video play(), then in a separate pass force
-  // each playlist[k] copy across the three sections to share the same
-  // currentTime, taking the FURTHEST-along copy as the reference. This
-  // keeps the three copies of every video in lock-step so the shift is
-  // visually invisible. Re-runs on activeIdx so we re-sync after every
-  // navigation.
+  // Only the sections that can be SEEN decode: the active one, the one
+  // above and below it (so a scroll reveals moving footage mid-snap),
+  // and — when the user is in a buffer copy — the twin the silent shift
+  // is about to land on, pre-synced so the jump has almost nothing to do.
+  //
+  // This used to play all 3×N videos all the time, to keep every copy in
+  // lock-step for the shift. With six 1080p clips that is 18 software
+  // decodes (WebM/VP8 has no hardware decoder on Macs) to show one, and
+  // the heaviest clip — the pinball — dropped every frame it presented.
+  // The shift now syncs the twin itself (see maybeShift), so nothing has
+  // to run in the background for it.
+  const liveSections = useMemo(() => {
+    const live = new Set<number>()
+    if (N === 0) return live
+    for (const i of [activeIdx - 1, activeIdx, activeIdx + 1]) {
+      if (i >= 0 && i < 3 * N) live.add(i)
+    }
+    if (activeIdx < N) live.add(activeIdx + N)
+    else if (activeIdx >= 2 * N) live.add(activeIdx - N)
+    return live
+  }, [activeIdx, N])
+
   useEffect(() => {
     if (N === 0) return
-    // Phase 1: ensure every video is playing.
-    sectionRefs.current.forEach(sec => {
-      if (!sec) return
-      const v = sec.querySelector('video')
-      v?.play().catch(() => {})
+    const videoAt = (i: number) =>
+      sectionRefs.current[i]?.querySelector('video') as HTMLVideoElement | null | undefined
+    const active = videoAt(activeIdx)
+    sectionRefs.current.forEach((sec, i) => {
+      const v = videoAt(i)
+      if (!v) return
+      if (!liveSections.has(i)) {
+        if (!v.paused) v.pause()
+        return
+      }
+      // A copy of the SAME clip as the active one (the shift twin, or a
+      // neighbour when the playlist is a single clip) starts at the
+      // active one's position, so landing on it never jumps.
+      if (v.paused && v !== active && active && i % N === activeIdx % N) {
+        v.currentTime = active.currentTime
+      }
+      if (v.paused) v.play().catch(() => {})
     })
-    // Phase 2: sync currentTime across the three copies of each video.
-    for (let k = 0; k < N; k++) {
-      const copies: HTMLVideoElement[] = []
-      for (let c = 0; c < 3; c++) {
-        const sec = sectionRefs.current[k + c * N]
-        const v = sec?.querySelector('video') as HTMLVideoElement | null
-        if (v) copies.push(v)
-      }
-      if (copies.length < 2) continue
-      // Use the active section's currentTime as reference when it's one
-      // of the copies (so on shift, we sync to the user's last visible
-      // playback position).
-      const activeCopy = copies.find((_, idx) => {
-        const sectionIdx = k + idx * N
-        return sectionIdx === activeIdx
-      })
-      const refTime = (activeCopy ?? copies.reduce((max, v) => v.currentTime > max.currentTime ? v : max, copies[0])).currentTime
-      for (const v of copies) {
-        if (Math.abs(v.currentTime - refTime) > 0.1) v.currentTime = refTime
-      }
-    }
-  }, [activeIdx, N])
+  }, [liveSections, activeIdx, N])
 
   // playlist-index for UI (scroll cue / tagline visibility) — wraps the
   // tripled section index back into 0..N-1.
@@ -424,12 +453,16 @@ export default function Home() {
             className="relative w-full h-screen overflow-hidden bg-black"
             style={{ scrollSnapAlign: 'start', scrollSnapStop: 'always' }}
           >
+            {/* No autoPlay: the live-sections effect starts and stops
+                each video, so only what can be seen decodes. Sections
+                far from the viewer only fetch metadata until they near
+                it. */}
             <video
               src={v.src}
-              autoPlay
               muted
               loop
               playsInline
+              preload={liveSections.has(i) ? 'auto' : 'metadata'}
               className="absolute inset-0 w-full h-full object-cover"
             />
 
