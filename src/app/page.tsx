@@ -1,5 +1,6 @@
 'use client'
 
+import { MailIcon, InstagramIcon, CopyrightIcon } from '@/components/FooterIcons'
 import { useState, useEffect, useRef, useMemo } from 'react'
 import Link from 'next/link'
 import PageTransition from '@/components/PageTransition'
@@ -592,8 +593,9 @@ export default function Home() {
           onClick={() => setShowEmail(true)}
           className="w-11 h-11 rounded-full flex items-center justify-center text-[8px] uppercase tracking-[0.1em] font-bold backdrop-blur-md transition-all hover:scale-105"
           style={{ background: 'rgba(0,0,0,0.45)', color: '#fff', border: '1px solid rgba(255,255,255,0.25)' }}
+          aria-label="Email" title="Email"
         >
-          Email
+          <MailIcon size={18} />
         </button>
         <a
           href="https://instagram.com/jordanscarter"
@@ -601,15 +603,17 @@ export default function Home() {
           rel="noopener noreferrer"
           className="w-11 h-11 rounded-full flex items-center justify-center text-[8px] uppercase tracking-[0.1em] font-bold backdrop-blur-md transition-all hover:scale-105"
           style={{ background: 'rgba(0,0,0,0.45)', color: '#fff', border: '1px solid rgba(255,255,255,0.25)' }}
+          aria-label="Instagram" title="Instagram"
         >
-          Insta
+          <InstagramIcon size={18} />
         </a>
         <button
           onClick={() => setShowAdmin(true)}
           className="w-11 h-11 rounded-full flex items-center justify-center text-[8px] uppercase tracking-[0.1em] font-bold backdrop-blur-md transition-all hover:scale-105"
           style={{ background: 'rgba(0,0,0,0.45)', color: '#fff', border: '1px solid rgba(255,255,255,0.25)' }}
+          aria-label="© 2026"
         >
-          © 2026
+          <CopyrightIcon size={18} />
         </button>
       </div>
 

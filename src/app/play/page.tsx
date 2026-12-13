@@ -1,5 +1,6 @@
 'use client'
 
+import { MailIcon, InstagramIcon, CopyrightIcon } from '@/components/FooterIcons'
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
 import { gelHtml } from './gel'
 import EmailPopup from '@/components/EmailPopup'
@@ -106,10 +107,10 @@ export default function PlayPage() {
       <footer className="play-footer px-6 md:px-10 py-5" style={{ borderTop: `1px solid ${borderThick}` }}>
         <div className="flex items-center justify-between gap-4">
           <div className="flex gap-3">
-            <button onClick={() => setShowEmail(true)} className={buttonClass} style={circle}>Email</button>
-            <a href="https://instagram.com/jordanscarter" target="_blank" rel="noopener noreferrer" className={buttonClass} style={circle}>Insta</a>
+            <button onClick={() => setShowEmail(true)} className={buttonClass} style={circle} aria-label="Email" title="Email"><MailIcon /></button>
+            <a href="https://instagram.com/jordanscarter" target="_blank" rel="noopener noreferrer" className={buttonClass} style={circle} aria-label="Instagram" title="Instagram"><InstagramIcon /></a>
           </div>
-          <button onClick={() => setShowAdmin(true)} className={buttonClass} style={{ ...circle, color: fg60 }}>© 2026</button>
+          <button onClick={() => setShowAdmin(true)} className={buttonClass} style={circle} aria-label="© 2026"><CopyrightIcon /></button>
         </div>
       </footer>
       <EmailPopup show={showEmail} onClose={() => setShowEmail(false)} />
