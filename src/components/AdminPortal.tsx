@@ -16,6 +16,7 @@ import { downloadAssetsZip } from '@/lib/downloadZip'
 import { prepareForUpload, isMp4, type VideoQuality } from '@/lib/convertVideo'
 import { mirrorToMisc } from '@/lib/miscMirror'
 import MediaLibraryPicker from './MediaLibraryPicker'
+import { markAnchor, anchorTranslate } from '@/lib/markAnchor'
 
 const ADMIN_PASSWORD = '3432'
 
@@ -3656,7 +3657,7 @@ function formatBytes(n: number): string {
  */
 /** Mirrors the /api/loaders index. Kept local so a client component does
  *  not import from a route module. */
-type LoaderArtShape = { css: string; svg: string; duration: number; mono: boolean }
+type LoaderArtShape = { css: string; svg: string; duration: number; mono: boolean; html?: string }
 
 type LoaderIndexShape = {
   randomise: boolean
@@ -4272,7 +4273,9 @@ function PlacementTool({
               left: `${value.x}%`,
               top: `${value.y}%`,
               width: `${value.size}%`,
-              transform: 'translate(-50%, -50%)',
+              // Same anchor the live loader and sleep use: the letters'
+              // centre, so the centre preset really centres the mark.
+              translate: anchorTranslate(markAnchor(art.html)),
               pointerEvents: 'none',
             }}
           >

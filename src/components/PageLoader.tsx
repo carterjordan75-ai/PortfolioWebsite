@@ -1,8 +1,9 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import XoxoBrandLoader from './XoxoBrandLoader'
+import { markAnchor, anchorTranslate } from '@/lib/markAnchor'
 import { useDarkMode } from '@/contexts/DarkModeContext'
 import { currentLoader, primeLoaderPool, type LoaderArt } from '@/lib/loaderPool'
 import { scaled } from '@/lib/logoScale'
@@ -240,12 +241,14 @@ export default function PageLoader({ show, onComplete, mode = 'transition' }: Pa
    * placement it is positioned by its centre, which is what makes the
    * numbers mean the same thing at every viewport size.
    */
+  // The letters' centre is the point that lands on x/y (see markAnchor).
+  const anchor = useMemo(() => markAnchor((art as { html?: string } | null)?.html), [art])
   const markStyle: React.CSSProperties = art?.placement
     ? {
         position: 'absolute',
         left: `${art.placement.x}%`,
         top: `${art.placement.y}%`,
-        transform: 'translate(-50%, -50%)',
+        translate: anchorTranslate(anchor),
         width: scaled(`min(${art.placement.size}vw, ${art.placement.size * 10}px)`, 'loader'),
       }
     : { width: MARK_WIDTH }

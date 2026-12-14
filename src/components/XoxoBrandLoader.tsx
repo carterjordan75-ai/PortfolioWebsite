@@ -101,7 +101,9 @@ function frameRatio(html: string): string {
  * up to ~24 luminance units darker inside its box on affected frames;
  * full-bleed within noise of zero on every frame.
  */
-export type BrandBleed = { width: string; x: number; y: number }
+// ax/ay: where the letters sit in the export's frame (see markAnchor) —
+// that point, not the frame's middle, is what lands on x/y.
+export type BrandBleed = { width: string; x: number; y: number; ax?: number; ay?: number }
 
 const Framed = memo(function Framed({
   html, ink, knockout, title, bleed,
@@ -122,9 +124,13 @@ const Framed = memo(function Framed({
       // vw units inside it mean what they mean outside). The mark takes
       // its size and position from the caller, and the svg's own
       // viewBox keeps the proportion that the frame used to carry.
+      // Offset with the `translate` PROPERTY, never `transform`: marks
+      // animate `transform` on .xl for their idle float, and an
+      // !important transform here silently froze it.
       ? 'body{overflow:hidden!important}' +
         `.xl{position:absolute!important;left:${bleed.x}%!important;top:${bleed.y}%!important;` +
-        `transform:translate(-50%,-50%)!important;width:${bleed.width}!important;` +
+        `translate:${(-(bleed.ax ?? 0.5) * 100).toFixed(2)}% ${(-(bleed.ay ?? 0.5) * 100).toFixed(2)}%!important;` +
+        `width:${bleed.width}!important;` +
         'height:auto!important;max-width:none!important;max-height:100vh!important;overflow:visible}'
       // The export sizes itself against a viewport it picked — min(70vw,520px)
       // — but this frame is not that viewport, it is whatever box the caller

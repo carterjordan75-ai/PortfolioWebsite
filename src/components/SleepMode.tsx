@@ -8,6 +8,14 @@ import { useDarkMode } from '@/contexts/DarkModeContext'
 import { sleepArt } from '@/lib/sleepPool'
 import type { LoaderArt } from '@/lib/loaderPool'
 import { scaled } from '@/lib/logoScale'
+import { markAnchor, anchorTranslate } from '@/lib/markAnchor'
+
+/** The site's loader-mark scale, read off the root where applyLogoScales put it. */
+function loaderScale(): number {
+  if (typeof document === 'undefined') return 1
+  const v = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--logo-scale-loader'))
+  return Number.isFinite(v) && v > 0 ? v : 1
+}
 
 /**
  * The screensaver: after a while alone, the site drifts off.
@@ -159,12 +167,15 @@ export default function SleepMode() {
 
   // Same rule as the loader: no placement means centred at this
   // surface's own width, which is what every sleep mark did before.
+  // markAnchor caches per artwork, so this is a lookup after the first call
+  // (and it sits after an early return, so it can't be a hook).
+  const anchor = markAnchor(art?.html)
   const markStyle: React.CSSProperties = art?.placement
     ? {
         position: 'absolute',
         left: `${art.placement.x}%`,
         top: `${art.placement.y}%`,
-        transform: 'translate(-50%, -50%)',
+        translate: anchorTranslate(anchor),
         width: scaled(`min(${art.placement.size}vw, ${art.placement.size * 10}px)`, 'loader'),
       }
     : { width: MARK_WIDTH }
@@ -175,13 +186,21 @@ export default function SleepMode() {
   // no edge to draw — a mark-sized frame showed as a flickering darker
   // rectangle over bright footage. Width/position carry over verbatim:
   // vw means the same inside a full-viewport frame.
+  //
+  // Positioned by the LETTERS' centre (markAnchor), not the frame's: a
+  // frame drawn with room for arms on one side put the letters off the
+  // placement, by an amount that changed with size. The width is
+  // resolved here — the iframe is its own document, so the site's
+  // --logo-scale-loader variable doesn't exist inside it.
   const bleed = art?.html
     ? {
-        width: art.placement
-          ? scaled(`min(${art.placement.size}vw, ${art.placement.size * 10}px)`, 'loader')
-          : MARK_WIDTH,
+        width: `calc(${art.placement
+          ? `min(${art.placement.size}vw, ${art.placement.size * 10}px)`
+          : 'min(46vw, 460px)'} * ${loaderScale()})`,
         x: art.placement?.x ?? 50,
         y: art.placement?.y ?? 50,
+        ax: anchor.ax,
+        ay: anchor.ay,
       }
     : undefined
 
