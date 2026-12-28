@@ -52,10 +52,12 @@ function previewOf(p: IndexProject): string | null {
 function IndexPreview({ project, fg60 }: { project: IndexProject | null; fg60: string }) {
   const src = project ? previewOf(project) : null
   return (
-    <div>
+    // A square, as big as fits both the column and the screen height
+    // (leaving room for the caption), centred in the left half.
+    <div style={{ width: 'min(100%, calc(100vh - 15rem))' }}>
       {/* Stacked in one grid cell so outgoing and incoming media overlap
-          for the crossfade while the caption still sits right under it. */}
-      <div className="grid" style={{ minHeight: src ? undefined : 0 }}>
+          for the crossfade. Empty when the project has nothing to show. */}
+      <div className="grid aspect-square overflow-hidden">
         <AnimatePresence initial={false}>
           {project && src && (
             <motion.div
@@ -74,11 +76,11 @@ function IndexPreview({ project, fg60 }: { project: IndexProject | null; fg60: s
                   autoPlay
                   playsInline
                   preload="auto"
-                  className="block max-w-full max-h-[calc(100vh-16rem)]"
+                  className="block w-full h-full object-cover"
                 />
               ) : (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={src} alt="" className="block max-w-full max-h-[calc(100vh-16rem)]" />
+                <img src={src} alt="" className="block w-full h-full object-cover" />
               )}
             </motion.div>
           )}
@@ -232,7 +234,6 @@ function ArchivePageInner() {
   }, [allProjects, activeSlug])
 
   const bg = dark ? '#000000' : '#ffffff'
-  const borderColor = dark ? 'rgba(255,255,255,0.25)' : 'rgba(0,0,0,0.25)'
 
   // In Gen view there's no real "client" — these are personal/generative
   // projects — so the title takes the bold first-column slot and the
@@ -294,7 +295,7 @@ function ArchivePageInner() {
           <div className="md:grid md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] md:gap-10 md:pl-10">
           {/* Left half: sticky preview of the hovered row (desktop only). */}
           <aside className="hidden md:block">
-            <div className="sticky top-24 h-[calc(100vh-8rem)] pt-8 pb-4">
+            <div className="sticky top-24 h-[calc(100vh-6rem)] flex items-center justify-center pb-6">
               <IndexPreview project={activeProject} fg60={fg60} />
             </div>
           </aside>
@@ -326,7 +327,7 @@ function ArchivePageInner() {
               non-Gen archive list and are no-op in Gen view. */}
           <div
             className="hidden md:grid grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_4.5rem] gap-4 px-6 md:px-10 py-2 text-[10px] tracking-[0.2em] uppercase"
-            style={{ borderBottom: `2px solid ${borderThick}`, color: fg60 }}
+            style={{ color: fg60 }}
           >
             <span className="text-left">Project</span>
             {isGenView ? (
@@ -354,7 +355,7 @@ function ArchivePageInner() {
           {/* Mobile header */}
           <div
             className="md:hidden px-6 py-2 text-[10px] tracking-[0.2em] uppercase flex justify-between"
-            style={{ borderBottom: `2px solid ${borderThick}`, color: fg60 }}
+            style={{ color: fg60 }}
           >
             {isGenView ? (
               <span>Project</span>
@@ -380,11 +381,9 @@ function ArchivePageInner() {
               <div
                 key={project.slug}
                 onClick={() => handleFeaturedClick(projectHref(project, allProjects))}
-                className="archive-row block md:grid grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_4.5rem] gap-4 px-6 md:px-10 py-[8px] cursor-pointer items-baseline"
+                className="archive-row block md:grid grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_4.5rem] gap-4 px-6 md:px-10 py-[3px] cursor-pointer items-baseline"
                 style={{
-                  borderBottom: `2px solid ${borderColor}`,
-                  background: isHovered ? color : 'transparent',
-                  color: isHovered ? '#ffffff' : undefined,
+                  color: isHovered ? color : undefined,
                   // Asymmetric transition — instant snap when the cursor
                   // ENTERS the row, then a slow 1s ease-out when it leaves.
                   // The transition property is set at the same time as the
@@ -393,8 +392,8 @@ function ArchivePageInner() {
                   // that each row's isHovered is independent, moving the
                   // cursor across rows leaves a trail of fading highlights.
                   transition: isHovered
-                    ? 'background 0.08s ease-out, color 0.08s ease-out'
-                    : 'background 1s ease-out, color 1s ease-out',
+                    ? 'color 0.08s ease-out'
+                    : 'color 0.6s ease-out',
                 }}
                 onMouseEnter={() => { setHoveredRow(`f-${project.slug}`); setActiveSlug(project.slug) }}
                 onMouseLeave={() => setHoveredRow(null)}
@@ -408,7 +407,7 @@ function ArchivePageInner() {
           {/* Divider with gap — hidden in Gen view since there's no archive
               section below it. */}
           {!isGenView && (
-            <div className="py-2" style={{ borderBottom: `3px solid ${borderThick}` }} />
+            <div className="h-8" />
           )}
 
           {/* Archive rows — not clickable (non-featured). Empty in Gen view
@@ -426,15 +425,11 @@ function ArchivePageInner() {
                 transition={{ duration: 0.15 }}
               >
                 <div
-                  className="archive-row block md:grid grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_4.5rem] gap-4 px-6 md:px-10 py-[8px] items-baseline"
+                  className="archive-row block md:grid grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_4.5rem] gap-4 px-6 md:px-10 py-[3px] items-baseline"
                   style={{
-                    borderBottom: `2px solid ${borderColor}`,
-                    background: isHovered ? (dark ? '#ffffff' : '#000000') : 'transparent',
-                    color: isHovered ? (dark ? '#000000' : '#ffffff') : undefined,
+                    opacity: isHovered ? 1 : 0.55,
                     cursor: 'default',
-                    transition: isHovered
-                      ? 'background 0.08s ease-out, color 0.08s ease-out'
-                      : 'background 1s ease-out, color 1s ease-out',
+                    transition: isHovered ? 'opacity 0.08s ease-out' : 'opacity 0.6s ease-out',
                   }}
                   onMouseEnter={() => { setHoveredRow(`a-${project.slug}`); setActiveSlug(project.slug) }}
                   onMouseLeave={() => setHoveredRow(null)}
@@ -449,21 +444,17 @@ function ArchivePageInner() {
 
           {/* Employment rows — compact. Hidden in Gen view (irrelevant to
               the generative-films-only index). */}
-          <div className="mt-3" style={{ display: isGenView ? 'none' : undefined }}>
+          <div className="mt-8" style={{ display: isGenView ? 'none' : undefined }}>
             {employmentData.map((job, empIdx) => {
               const isHovered = hoveredRow === `emp-${job.company}`
               const hoverColor = hoverColors[empIdx % hoverColors.length]
               return (
                 <div
                   key={job.company}
-                  className="block md:grid grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_4.5rem] gap-4 px-6 md:px-10 py-[4px] items-baseline"
+                  className="block md:grid grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_4.5rem] gap-4 px-6 md:px-10 py-[2px] items-baseline"
                   style={{
-                    borderBottom: `1px solid ${dark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.08)'}`,
-                    background: isHovered ? hoverColor : 'transparent',
-                    color: isHovered ? '#ffffff' : undefined,
-                    transition: isHovered
-                      ? 'background 0.08s ease-out, color 0.08s ease-out'
-                      : 'background 1s ease-out, color 1s ease-out',
+                    color: isHovered ? hoverColor : undefined,
+                    transition: isHovered ? 'color 0.08s ease-out' : 'color 0.6s ease-out',
                   }}
                   onMouseEnter={() => setHoveredRow(`emp-${job.company}`)}
                   onMouseLeave={() => setHoveredRow(null)}
