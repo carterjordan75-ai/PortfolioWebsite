@@ -186,6 +186,42 @@ export default function ProjectMediaPanel({ slug, client, open, onClose, media, 
     if (open) loadStorage()
   }, [open, loadStorage])
 
+  // Which file stands for this project in the index page's preview
+  // square. Empty means automatic (hero, else thumbnail, else the first
+  // visible item). Stored on the project as `indexPreview`.
+  const [indexPreview, setIndexPreview] = useState<string>('')
+  useEffect(() => {
+    if (!open) return
+    fetch('/api/projects', { cache: 'no-store' })
+      .then(r => r.json())
+      .then(data => {
+        const proj = ((data.projects || []) as Array<{ slug?: string; indexPreview?: string }>)
+          .find(p => p.slug === slug)
+        setIndexPreview(proj?.indexPreview || '')
+      })
+      .catch(() => {})
+  }, [open, slug])
+
+  const saveIndexPreview = async (path: string) => {
+    const prev = indexPreview
+    setIndexPreview(path)
+    setStatus('⟳ Saving…')
+    try {
+      const res = await fetch('/api/projects', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'update', slug, project: { slug, indexPreview: path } }),
+      })
+      if (!res.ok) throw new Error(`HTTP ${res.status}`)
+      setStatus(path ? '✓ Index preview set' : '✓ Index preview back to automatic')
+      setTimeout(() => setStatus(null), 1600)
+    } catch (err) {
+      setIndexPreview(prev)
+      setStatus(`✗ Save failed: ${err instanceof Error ? err.message : String(err)}`)
+      setTimeout(() => setStatus(null), 4000)
+    }
+  }
+
   const metaByUrl = useMemo(() => {
     const map = new Map<string, StorageMeta>()
     for (const it of storageItems) map.set(it.url, it)
@@ -878,6 +914,21 @@ export default function ProjectMediaPanel({ slug, client, open, onClose, media, 
                     >
                       {item.hidden ? 'Show' : 'Hide'}
                     </button>
+                    {item.path && (
+                      <button
+                        onClick={() => saveIndexPreview(indexPreview === item.path ? '' : item.path!)}
+                        className={`px-2.5 py-1 rounded text-[7px] uppercase tracking-[0.1em] font-bold border transition-all ${
+                          indexPreview === item.path
+                            ? 'text-black bg-white border-white'
+                            : 'text-white/55 border-white/20 hover:bg-white/10'
+                        }`}
+                        title={indexPreview === item.path
+                          ? 'This is the index preview — click to go back to automatic'
+                          : 'Use this as the preview square on the index page'}
+                      >
+                        {indexPreview === item.path ? '● Index' : '○ Index'}
+                      </button>
+                    )}
                     <button
                       onClick={() => {
                         setReplacingIdx(i)

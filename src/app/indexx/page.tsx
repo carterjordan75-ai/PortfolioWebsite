@@ -14,13 +14,14 @@ import EmailPopup from '@/components/EmailPopup'
 import AdminPortal from '@/components/AdminPortal'
 import { useDarkMode } from '@/contexts/DarkModeContext'
 
-type SortOrder = 'latest' | 'earliest'
-type ClientSort = 'az' | 'za'
+// 'featured' is the curated order (featured as arranged in the admin,
+// archive newest first); the rest apply to both groups.
+type SortKey = 'featured' | 'newest' | 'oldest' | 'brand'
 
 import { hoverColors } from '@/lib/indexPalette'
 
 type PreviewMedia = { path?: string; hidden?: boolean }
-type IndexProject = typeof projects[0] & { media?: PreviewMedia[] }
+type IndexProject = typeof projects[0] & { media?: PreviewMedia[]; indexPreview?: string }
 
 const isPlaceholder = (u?: string) => !u || u.startsWith('/placeholder')
 const isVideo = (u: string) => /\.(mp4|webm|mov|m4v)(\?|$)/i.test(u)
@@ -35,10 +36,13 @@ const brandOf = (p: { title: string; client: string }) =>
   !p.client?.trim() || nameOf(p).trim().toLowerCase() === p.client.trim().toLowerCase()
     ? 'XOXO' : p.client
 
-/** The one file that stands for a project in the index preview: its hero,
+/** The one file that stands for a project in the index preview: the one
+ *  picked in the admin if any, else its hero,
  *  else its thumbnail, else the first visible item on its page. Archive
  *  projects with only placeholders get null and show their caption alone. */
 function previewOf(p: IndexProject): string | null {
+  // Chosen in the project's media panel ("Index" on a row) — wins.
+  if (p.indexPreview) return p.indexPreview
   if (!isPlaceholder(p.heroMedia)) return p.heroMedia
   if (!isPlaceholder(p.thumbnail)) return p.thumbnail
   const m = (p.media || []).find(x => x.path && !x.hidden)
@@ -103,6 +107,51 @@ function IndexPreview({ project, fg60 }: { project: IndexProject | null; fg60: s
   )
 }
 
+/** Sliders glyph for the filter button — outline, follows text colour. */
+function FilterIcon({ size = 20 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      strokeWidth={1.8} strokeLinecap="round" aria-hidden>
+      <path d="M6 4v16M12 4v16M18 4v16" />
+      <circle cx="6" cy="15" r="2.2" fill="currentColor" />
+      <circle cx="12" cy="8" r="2.2" fill="currentColor" />
+      <circle cx="18" cy="13" r="2.2" fill="currentColor" />
+    </svg>
+  )
+}
+
+/** One radio column of the filter panel: a heading, then ●/○ options. */
+function FilterGroup<T extends string>({ title, options, value, onPick }: {
+  title: string
+  options: Array<{ value: T; label: string }>
+  value: T
+  onPick: (v: T) => void
+}) {
+  return (
+    <div role="radiogroup" aria-label={title} className="min-w-0">
+      <div className="text-[26px] font-black leading-[1.15] mb-6">{title}</div>
+      {options.map(o => {
+        const on = o.value === value
+        return (
+          <button
+            key={o.value}
+            role="radio"
+            aria-checked={on}
+            onClick={() => onPick(o.value)}
+            className="flex items-center gap-4 text-[26px] font-black leading-[1.25] text-left hover:opacity-70 transition-opacity"
+          >
+            <span
+              className="inline-block w-[18px] h-[18px] rounded-full shrink-0"
+              style={{ border: '3px solid currentColor', background: on ? 'currentColor' : 'transparent' }}
+            />
+            {o.label}
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
 // Wrap the page in a Suspense boundary so useSearchParams can read query
 // params without forcing the whole tree out of static rendering.
 export default function ArchivePage() {
@@ -114,8 +163,10 @@ export default function ArchivePage() {
 }
 
 function ArchivePageInner() {
-  const [sortOrder, setSortOrder] = useState<SortOrder>('latest')
-  const [clientSort, setClientSort] = useState<ClientSort>('az')
+  const [sort, setSort] = useState<SortKey>('featured')
+  const [category, setCategory] = useState<string>('all')
+  const [showArchive, setShowArchive] = useState<'show' | 'hide'>('show')
+  const [filtersOpen, setFiltersOpen] = useState(false)
   const [hoveredRow, setHoveredRow] = useState<string | null>(null)
   // Slug shown in the preview. Not cleared on mouse-leave, on purpose.
   const [activeSlug, setActiveSlug] = useState<string | null>(null)
@@ -161,6 +212,7 @@ function ArchivePageInner() {
             role: p.role as string || undefined,
             category: (p.category as '3d' | 'gen' | undefined),
             media: (p.media as PreviewMedia[] | undefined) || [],
+            indexPreview: (p.indexPreview as string) || undefined,
           }))
           setAdminProjects(mapped)
         }
@@ -200,27 +252,50 @@ function ArchivePageInner() {
   // In Gen view, only generative projects are visible — and every one of
   // them is rendered as a "featured" row (full hover-colour treatment, no
   // archive section). Otherwise it's the regular split: featured + archive.
-  const featured = useMemo(() => {
-    const source = adminProjects.length > 0 ? adminProjects : projects
-    if (isGenView) {
-      return source.filter(p => (p as typeof source[0] & { category?: string }).category === 'gen')
-    }
-    return source.filter((p) => p.featured)
-  }, [adminProjects, isGenView])
+  const source = adminProjects.length > 0 ? adminProjects : projects
 
-  // Archive (non-featured) projects get sorted. Hidden entirely in Gen view.
+  // Every category tag in use, for the filter panel.
+  const categories = useMemo(() => {
+    const set = new Set<string>()
+    for (const p of source) for (const t of p.tags || []) set.add(t)
+    return [...set].sort((a, b) => a.localeCompare(b))
+  }, [source])
+
+  const inCategory = useCallback(
+    (p: typeof projects[0]) => category === 'all' || (p.tags || []).includes(category),
+    [category],
+  )
+
+  const sortBy = useCallback((list: typeof projects) => {
+    const out = [...list]
+    if (sort === 'brand') out.sort((a, b) => brandOf(a).localeCompare(brandOf(b)) || b.year - a.year)
+    else if (sort === 'oldest') out.sort((a, b) => a.year - b.year || a.client.localeCompare(b.client))
+    else out.sort((a, b) => b.year - a.year || a.client.localeCompare(b.client))
+    return out
+  }, [sort])
+
+  const featured = useMemo(() => {
+    const list = isGenView
+      ? source.filter(p => (p as typeof source[0] & { category?: string }).category === 'gen')
+      : source.filter((p) => p.featured)
+    const filtered = list.filter(inCategory)
+    return sort === 'featured' ? filtered : sortBy(filtered)
+  }, [source, isGenView, inCategory, sort, sortBy])
+
+  // Archive (non-featured) projects. Hidden in Gen view, or when the
+  // filter panel says so.
   const archive = useMemo(() => {
-    if (isGenView) return []
-    const source = adminProjects.length > 0 ? adminProjects : projects
-    const nonFeatured = source.filter((p) => !p.featured)
-    nonFeatured.sort((a, b) => {
-      const yearDiff = sortOrder === 'latest' ? b.year - a.year : a.year - b.year
-      if (yearDiff !== 0) return yearDiff
-      const clientDiff = a.client.localeCompare(b.client)
-      return clientSort === 'az' ? clientDiff : -clientDiff
-    })
-    return nonFeatured
-  }, [sortOrder, clientSort, adminProjects, isGenView])
+    if (isGenView || showArchive === 'hide') return []
+    return sortBy(source.filter((p) => !p.featured).filter(inCategory))
+  }, [source, isGenView, showArchive, inCategory, sortBy])
+
+  // Esc closes the filter panel.
+  useEffect(() => {
+    if (!filtersOpen) return
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setFiltersOpen(false) }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [filtersOpen])
 
   const allProjects = useMemo(() => [...featured, ...archive], [featured, archive])
 
@@ -316,12 +391,31 @@ function ArchivePageInner() {
                 `[${allProjects.length} projects]`
               )}
             </span>
-            {!isGenView && (
-              <span className="text-[10px] tracking-[0.15em] uppercase" style={{ color: fg60 }}>
-                [{uniqueClients} clients]
-              </span>
-            )}
+            <span className="flex items-center gap-4">
+              {!isGenView && (
+                <span className="text-[10px] tracking-[0.15em] uppercase" style={{ color: fg60 }}>
+                  [{uniqueClients} clients]
+                </span>
+              )}
+              <button
+                onClick={() => setFiltersOpen(true)}
+                className="relative -my-2 p-1 hover:opacity-70 transition-opacity"
+                aria-label="Filter and sort"
+                title="Filter and sort"
+              >
+                <FilterIcon />
+                {(sort !== 'featured' || category !== 'all' || showArchive !== 'show') && (
+                  <span className="absolute top-0 right-0 w-1.5 h-1.5 rounded-full" style={{ background: fg }} />
+                )}
+              </button>
+            </span>
           </div>
+          {featured.length + archive.length === 0 && (
+            <div className="px-6 md:px-10 py-6 text-[17px] font-black uppercase" style={{ color: fg60 }}>
+              Nothing in {category}.{' '}
+              <button className="underline" onClick={() => setCategory('all')}>Show all</button>
+            </div>
+          )}
 
           {/* Table header — in Gen view the "Client" cell becomes "Project"
               (since these projects have no client) and the secondary
@@ -336,20 +430,20 @@ function ArchivePageInner() {
               <span>Brand</span>
             ) : (
               <button
-                onClick={() => setClientSort(clientSort === 'az' ? 'za' : 'az')}
+                onClick={() => setSort('brand')}
                 className="text-left hover:opacity-80 transition-opacity"
               >
-                Brand ({clientSort === 'az' ? 'A-Z' : 'Z-A'})
+                Brand{sort === 'brand' ? ' (A-Z)' : ''}
               </button>
             )}
             {isGenView ? (
               <span className="text-right">Year</span>
             ) : (
               <button
-                onClick={() => setSortOrder(sortOrder === 'latest' ? 'earliest' : 'latest')}
+                onClick={() => setSort(sort === 'newest' ? 'oldest' : 'newest')}
                 className="text-right whitespace-nowrap hover:opacity-80 transition-opacity"
               >
-                Year {sortOrder === 'latest' ? '↓' : '↑'}
+                Year{sort === 'newest' ? ' ↓' : sort === 'oldest' ? ' ↑' : ''}
               </button>
             )}
           </div>
@@ -362,15 +456,15 @@ function ArchivePageInner() {
             {isGenView ? (
               <span>Project</span>
             ) : (
-              <button onClick={() => setClientSort(clientSort === 'az' ? 'za' : 'az')} className="hover:opacity-80">
-                Brand ({clientSort === 'az' ? 'A-Z' : 'Z-A'})
+              <button onClick={() => setSort('brand')} className="hover:opacity-80">
+                Brand{sort === 'brand' ? ' (A-Z)' : ''}
               </button>
             )}
             {isGenView ? (
               <span>Year</span>
             ) : (
-              <button onClick={() => setSortOrder(sortOrder === 'latest' ? 'earliest' : 'latest')} className="hover:opacity-80">
-                Year {sortOrder === 'latest' ? '↓' : '↑'}
+              <button onClick={() => setSort(sort === 'newest' ? 'oldest' : 'newest')} className="hover:opacity-80">
+                Year{sort === 'newest' ? ' ↓' : sort === 'oldest' ? ' ↑' : ''}
               </button>
             )}
           </div>
@@ -408,7 +502,7 @@ function ArchivePageInner() {
 
           {/* Divider with gap — hidden in Gen view since there's no archive
               section below it. */}
-          {!isGenView && (
+          {!isGenView && featured.length > 0 && archive.length > 0 && (
             <div className="px-6 md:px-10 py-4">
               <div style={{ borderTop: `1px solid ${borderThick}` }} />
             </div>
@@ -511,6 +605,68 @@ function ArchivePageInner() {
           </footer>
         </main>
       </div>
+      {/* Filter panel — the page stays visible, faded, behind it. Picks
+          apply live; click anywhere off the options, ✕ or Esc to close. */}
+      <AnimatePresence>
+        {filtersOpen && (
+          <motion.div
+            key="index-filters"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.18 }}
+            className="fixed inset-0 z-[60] overflow-y-auto"
+            style={{ background: dark ? 'rgba(0,0,0,0.93)' : 'rgba(255,255,255,0.93)', color: fg }}
+            onClick={() => setFiltersOpen(false)}
+          >
+            <div className="pt-32 pb-16 px-6 md:px-10">
+              <div
+                className="grid grid-cols-1 md:grid-cols-3 gap-12 max-w-5xl"
+                onClick={e => e.stopPropagation()}
+              >
+                <FilterGroup<SortKey>
+                  title="Sort by"
+                  value={sort}
+                  onPick={setSort}
+                  options={[
+                    { value: 'featured', label: 'Featured' },
+                    { value: 'newest', label: 'Newest first' },
+                    { value: 'oldest', label: 'Oldest first' },
+                    { value: 'brand', label: 'Brand, A to Z' },
+                  ]}
+                />
+                <FilterGroup<string>
+                  title="Category"
+                  value={category}
+                  onPick={setCategory}
+                  options={[
+                    { value: 'all', label: 'All categories' },
+                    ...categories.map(c => ({ value: c, label: c })),
+                  ]}
+                />
+                {!isGenView && (
+                  <FilterGroup<'show' | 'hide'>
+                    title="Archive"
+                    value={showArchive}
+                    onPick={setShowArchive}
+                    options={[
+                      { value: 'show', label: 'Show' },
+                      { value: 'hide', label: 'Hide' },
+                    ]}
+                  />
+                )}
+              </div>
+            </div>
+            <button
+              onClick={() => setFiltersOpen(false)}
+              className="fixed top-28 right-6 md:right-10 text-[26px] font-black hover:opacity-70"
+              aria-label="Close filters"
+            >
+              ✕
+            </button>
+          </motion.div>
+        )}
+      </AnimatePresence>
       <EmailPopup show={showEmail} onClose={() => setShowEmail(false)} />
       <AdminPortal show={showAdmin} onClose={() => setShowAdmin(false)} />
     </PageTransition>
