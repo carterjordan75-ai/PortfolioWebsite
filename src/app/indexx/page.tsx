@@ -30,8 +30,10 @@ const isVideo = (u: string) => /\.(mp4|webm|mov|m4v)(\?|$)/i.test(u)
  *  leave the Brand cell empty instead of saying it twice. */
 const nameOf = (p: { title: string; client: string }) =>
   !p.title || p.title.trim() === '-' ? p.client : p.title
+// Own projects (no separate brand) are credited to the studio.
 const brandOf = (p: { title: string; client: string }) =>
-  nameOf(p).trim().toLowerCase() === p.client.trim().toLowerCase() ? '' : p.client
+  !p.client?.trim() || nameOf(p).trim().toLowerCase() === p.client.trim().toLowerCase()
+    ? 'XOXO' : p.client
 
 /** The one file that stands for a project in the index preview: its hero,
  *  else its thumbnail, else the first visible item on its page. Archive
@@ -246,7 +248,7 @@ function ArchivePageInner() {
         {nameOf(project)}
       </span>
       <span className="hidden md:block text-[13px] uppercase tracking-[0.06em] font-bold leading-[1.1] opacity-60">
-        {isGenView ? '' : brandOf(project)}
+        {brandOf(project)}
       </span>
       <span className="hidden md:block text-right text-[17px] font-black leading-[1.1]">
         {project.year}
@@ -331,7 +333,7 @@ function ArchivePageInner() {
           >
             <span className="text-left">Project</span>
             {isGenView ? (
-              <span />
+              <span>Brand</span>
             ) : (
               <button
                 onClick={() => setClientSort(clientSort === 'az' ? 'za' : 'az')}
@@ -407,7 +409,9 @@ function ArchivePageInner() {
           {/* Divider with gap — hidden in Gen view since there's no archive
               section below it. */}
           {!isGenView && (
-            <div className="h-8" />
+            <div className="px-6 md:px-10 py-4">
+              <div style={{ borderTop: `1px solid ${borderThick}` }} />
+            </div>
           )}
 
           {/* Archive rows — not clickable (non-featured). Empty in Gen view
