@@ -346,13 +346,13 @@ function ArchivePageInner() {
   // preview caption, so a row only needs to say whose work it is.
   const RowDesktop = ({ project }: { project: typeof projects[0] }) => (
     <>
-      <span className="hidden md:block font-black text-[17px] uppercase tracking-[0.02em] leading-[1.1]">
+      <span className="hidden md:block font-black text-[17px] uppercase tracking-[0.02em] leading-[0.98]">
         {rowName(project)}
       </span>
-      <span className="hidden md:block text-[11px] uppercase tracking-[0.08em] font-bold leading-[1.1] truncate opacity-50">
+      <span className="hidden md:block text-[11px] uppercase tracking-[0.08em] font-bold leading-[0.98] truncate opacity-50">
         {formatTags(project.tags)}
       </span>
-      <span className="hidden md:block text-right text-[17px] font-black leading-[1.1]">
+      <span className="hidden md:block text-right text-[17px] font-black leading-[0.98]">
         {project.year}
       </span>
     </>
