@@ -120,16 +120,32 @@ function FilterIcon({ size = 20 }: { size?: number }) {
   )
 }
 
-/** One radio column of the filter panel: a heading, then ●/○ options. */
-function FilterGroup<T extends string>({ title, options, value, onPick }: {
+/** The logo's X — the rounded cross from the wordmark. */
+function MarkX({ size = 18 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="-235 -235 470 470" aria-hidden>
+      <path d="M101,61L140,61A61,61,0,0,0,140,-61L101,-61A40,40,0,0,1,61,-101L61,-140A61,61,0,0,0,-61,-140L-61,-101A40,40,0,0,1,-101,-61L-140,-61A61,61,0,0,0,-140,61L-101,61A40,40,0,0,1,-61,101L-61,140A61,61,0,0,0,61,140L61,101A40,40,0,0,1,101,61Z" transform="rotate(45)" fill="currentColor" />
+    </svg>
+  )
+}
+
+/**
+ * One column of the filter panel, in the index's own voice: a small
+ * [bracketed] label like the counts above the list, options set like
+ * list rows, and the wordmark's two letters as the marks — X is the
+ * pick (in the group's index colour), O is everything else.
+ */
+function FilterGroup<T extends string>({ title, options, value, onPick, color, fg60 }: {
   title: string
-  options: Array<{ value: T; label: string }>
+  options: Array<{ value: T; label: string; count?: number }>
   value: T
   onPick: (v: T) => void
+  color: string
+  fg60: string
 }) {
   return (
     <div role="radiogroup" aria-label={title} className="min-w-0">
-      <div className="text-[26px] font-black leading-[1.15] mb-6">{title}</div>
+      <div className="text-[10px] tracking-[0.15em] uppercase mb-5" style={{ color: fg60 }}>[{title}]</div>
       {options.map(o => {
         const on = o.value === value
         return (
@@ -138,13 +154,22 @@ function FilterGroup<T extends string>({ title, options, value, onPick }: {
             role="radio"
             aria-checked={on}
             onClick={() => onPick(o.value)}
-            className="flex items-center gap-4 text-[26px] font-black leading-[1.25] text-left hover:opacity-70 transition-opacity"
+            className="group flex items-center gap-3 py-[1px] text-left"
           >
+            <span className="w-[18px] h-[18px] shrink-0 flex items-center justify-center" style={{ color: on ? color : undefined }}>
+              {on ? <MarkX /> : (
+                <span className="block w-[15px] h-[15px] rounded-full opacity-40 group-hover:opacity-100 transition-opacity"
+                  style={{ border: '3.5px solid currentColor' }} />
+              )}
+            </span>
             <span
-              className="inline-block w-[18px] h-[18px] rounded-full shrink-0"
-              style={{ border: '3px solid currentColor', background: on ? 'currentColor' : 'transparent' }}
-            />
-            {o.label}
+              className={`text-[22px] font-black uppercase tracking-[0.02em] leading-[1.15] transition-opacity ${on ? '' : 'opacity-40 group-hover:opacity-100'}`}
+            >
+              {o.label}
+            </span>
+            {o.count !== undefined && (
+              <span className="text-[10px] tracking-[0.15em] self-start mt-1" style={{ color: fg60 }}>[{o.count}]</span>
+            )}
           </button>
         )
       })}
@@ -621,31 +646,40 @@ function ArchivePageInner() {
           >
             <div className="pt-32 pb-16 px-6 md:px-10">
               <div
-                className="grid grid-cols-1 md:grid-cols-3 gap-12 max-w-5xl"
+                className="grid grid-cols-1 md:grid-cols-3 gap-10 max-w-4xl"
                 onClick={e => e.stopPropagation()}
               >
                 <FilterGroup<SortKey>
+                  color={hoverColors[0]}
+                  fg60={fg60}
                   title="Sort by"
                   value={sort}
                   onPick={setSort}
                   options={[
                     { value: 'featured', label: 'Featured' },
-                    { value: 'newest', label: 'Newest first' },
-                    { value: 'oldest', label: 'Oldest first' },
-                    { value: 'brand', label: 'Brand, A to Z' },
+                    { value: 'newest', label: 'Newest' },
+                    { value: 'oldest', label: 'Oldest' },
+                    { value: 'brand', label: 'Brand A–Z' },
                   ]}
                 />
                 <FilterGroup<string>
+                  color={hoverColors[2]}
+                  fg60={fg60}
                   title="Category"
                   value={category}
                   onPick={setCategory}
                   options={[
-                    { value: 'all', label: 'All categories' },
-                    ...categories.map(c => ({ value: c, label: c })),
+                    { value: 'all', label: 'All', count: source.length },
+                    ...categories.map(c => ({
+                      value: c, label: c,
+                      count: source.filter(p => ((p.tags || []) as string[]).includes(c)).length,
+                    })),
                   ]}
                 />
                 {!isGenView && (
                   <FilterGroup<'show' | 'hide'>
+                    color={hoverColors[4]}
+                    fg60={fg60}
                     title="Archive"
                     value={showArchive}
                     onPick={setShowArchive}
@@ -659,11 +693,21 @@ function ArchivePageInner() {
             </div>
             <button
               onClick={() => setFiltersOpen(false)}
-              className="fixed top-28 right-6 md:right-10 text-[26px] font-black hover:opacity-70"
+              className="fixed top-[118px] right-6 md:right-10 text-[10px] tracking-[0.15em] uppercase hover:opacity-100 transition-opacity"
+              style={{ color: fg60 }}
               aria-label="Close filters"
             >
-              ✕
+              [close]
             </button>
+            {(sort !== 'featured' || category !== 'all' || showArchive !== 'show') && (
+              <button
+                onClick={e => { e.stopPropagation(); setSort('featured'); setCategory('all'); setShowArchive('show') }}
+                className="fixed top-[118px] right-24 md:right-28 text-[10px] tracking-[0.15em] uppercase hover:opacity-100 transition-opacity"
+                style={{ color: fg60 }}
+              >
+                [reset]
+              </button>
+            )}
           </motion.div>
         )}
       </AnimatePresence>
