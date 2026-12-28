@@ -19,6 +19,86 @@ type ClientSort = 'az' | 'za'
 
 import { hoverColors } from '@/lib/indexPalette'
 
+type PreviewMedia = { path?: string; hidden?: boolean }
+type IndexProject = typeof projects[0] & { media?: PreviewMedia[] }
+
+const isPlaceholder = (u?: string) => !u || u.startsWith('/placeholder')
+const isVideo = (u: string) => /\.(mp4|webm|mov|m4v)(\?|$)/i.test(u)
+
+/** Project name for the list. Some projects have no separate title ("-")
+ *  or repeat the brand as the title; those show the brand as the name and
+ *  leave the Brand cell empty instead of saying it twice. */
+const nameOf = (p: { title: string; client: string }) =>
+  !p.title || p.title.trim() === '-' ? p.client : p.title
+const brandOf = (p: { title: string; client: string }) =>
+  nameOf(p).trim().toLowerCase() === p.client.trim().toLowerCase() ? '' : p.client
+
+/** The one file that stands for a project in the index preview: its hero,
+ *  else its thumbnail, else the first visible item on its page. Archive
+ *  projects with only placeholders get null and show their caption alone. */
+function previewOf(p: IndexProject): string | null {
+  if (!isPlaceholder(p.heroMedia)) return p.heroMedia
+  if (!isPlaceholder(p.thumbnail)) return p.thumbnail
+  const m = (p.media || []).find(x => x.path && !x.hidden)
+  return m?.path || null
+}
+
+/**
+ * The left half of the index: whatever row the cursor is on, shown big,
+ * with a catalogue-card caption under it (brand / *project* / category,
+ * year). It holds the last row hovered rather than going blank between
+ * rows, so moving down the list reads as flicking through the work.
+ */
+function IndexPreview({ project, fg60 }: { project: IndexProject | null; fg60: string }) {
+  const src = project ? previewOf(project) : null
+  return (
+    <div>
+      {/* Stacked in one grid cell so outgoing and incoming media overlap
+          for the crossfade while the caption still sits right under it. */}
+      <div className="grid" style={{ minHeight: src ? undefined : 0 }}>
+        <AnimatePresence initial={false}>
+          {project && src && (
+            <motion.div
+              key={src}
+              style={{ gridArea: '1 / 1' }}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.18, ease: 'easeOut' }}
+            >
+              {isVideo(src) ? (
+                <video
+                  src={src}
+                  muted
+                  loop
+                  autoPlay
+                  playsInline
+                  preload="auto"
+                  className="block max-w-full max-h-[calc(100vh-16rem)]"
+                />
+              ) : (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={src} alt="" className="block max-w-full max-h-[calc(100vh-16rem)]" />
+              )}
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
+      <div className="pt-4 min-h-[76px] text-[13px] leading-[1.35] uppercase tracking-[0.02em] font-black">
+        {project && (
+          <>
+            <div>{project.client}</div>
+            {nameOf(project) !== project.client && (
+              <div className="italic normal-case text-[15px] tracking-normal">{project.title}</div>
+            )}
+            <div style={{ color: fg60 }}>{project.tags.join(' / ')}, {project.year}</div>
+          </>
+        )}
+      </div>
+    </div>
+  )
+}
+
 // Wrap the page in a Suspense boundary so useSearchParams can read query
 // params without forcing the whole tree out of static rendering.
 export default function ArchivePage() {
@@ -33,6 +113,8 @@ function ArchivePageInner() {
   const [sortOrder, setSortOrder] = useState<SortOrder>('latest')
   const [clientSort, setClientSort] = useState<ClientSort>('az')
   const [hoveredRow, setHoveredRow] = useState<string | null>(null)
+  // Slug shown in the preview. Not cleared on mouse-leave, on purpose.
+  const [activeSlug, setActiveSlug] = useState<string | null>(null)
   const [showEmail, setShowEmail] = useState(false)
   const [showAdmin, setShowAdmin] = useState(false)
   const [showLoader, setShowLoader] = useState(false)
@@ -74,6 +156,7 @@ function ArchivePageInner() {
             brief: p.brief as string || undefined,
             role: p.role as string || undefined,
             category: (p.category as '3d' | 'gen' | undefined),
+            media: (p.media as PreviewMedia[] | undefined) || [],
           }))
           setAdminProjects(mapped)
         }
@@ -139,22 +222,30 @@ function ArchivePageInner() {
 
   const uniqueClients = new Set(allProjects.map((p) => p.client)).size
 
+  // Before anything is hovered, open on the first project that has
+  // something to show, so the left half is never an empty box.
+  const activeProject = useMemo<IndexProject | null>(() => {
+    const list = allProjects as IndexProject[]
+    return list.find(p => p.slug === activeSlug)
+      || list.find(p => previewOf(p))
+      || null
+  }, [allProjects, activeSlug])
+
   const bg = dark ? '#000000' : '#ffffff'
   const borderColor = dark ? 'rgba(255,255,255,0.25)' : 'rgba(0,0,0,0.25)'
 
   // In Gen view there's no real "client" — these are personal/generative
   // projects — so the title takes the bold first-column slot and the
   // "Project" cell is blank to avoid showing the name twice.
+  // Desktop columns: Project / Brand / Year. Category moved to the
+  // preview caption. In Gen view there's no brand, so that cell is blank.
   const RowDesktop = ({ project }: { project: typeof projects[0] }) => (
     <>
       <span className="hidden md:block font-black text-[17px] uppercase tracking-[0.02em] leading-tight">
-        {isGenView ? project.title : project.client}
+        {nameOf(project)}
       </span>
-      <span className="hidden md:block text-[17px] uppercase tracking-[0.02em] font-black leading-tight">
-        {isGenView ? '' : project.title}
-      </span>
-      <span className="hidden md:block text-[13px] uppercase tracking-[0.06em] font-bold leading-tight" style={{ color: fg60 }}>
-        {project.tags.join(' / ')}
+      <span className="hidden md:block text-[13px] uppercase tracking-[0.06em] font-bold leading-tight opacity-60">
+        {isGenView ? '' : brandOf(project)}
       </span>
       <span className="hidden md:block text-right text-[17px] font-black leading-tight">
         {project.year}
@@ -166,12 +257,12 @@ function ArchivePageInner() {
     <div className="md:hidden">
       <div className="flex items-baseline justify-between">
         <span className="font-black text-[14px] uppercase tracking-[0.02em]">
-          {isGenView ? project.title : project.client}
+          {nameOf(project)}
         </span>
         <span className="text-[14px] font-black">{project.year}</span>
       </div>
       {!isGenView && (
-        <span className="text-[11px] uppercase tracking-[0.02em] opacity-50 font-black">{project.title}</span>
+        <span className="text-[11px] uppercase tracking-[0.02em] opacity-50 font-black">{brandOf(project)}</span>
       )}
     </div>
   )
@@ -200,6 +291,16 @@ function ArchivePageInner() {
 
         <main className="pt-28 md:pt-24 pb-0" style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
 
+          <div className="md:grid md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] md:gap-10 md:pl-10">
+          {/* Left half: sticky preview of the hovered row (desktop only). */}
+          <aside className="hidden md:block">
+            <div className="sticky top-24 h-[calc(100vh-8rem)] pt-8 pb-4">
+              <IndexPreview project={activeProject} fg60={fg60} />
+            </div>
+          </aside>
+
+          {/* Right half: the list. */}
+          <div className="min-w-0">
           {/* Subtle stats in square brackets — split left/right. Gen view
               gets a small label + an escape hatch back to the full index. */}
           <div className="flex justify-between items-baseline px-6 md:px-10 pb-2">
@@ -224,27 +325,26 @@ function ArchivePageInner() {
               "Project" cell is left blank. Sort buttons stay live for the
               non-Gen archive list and are no-op in Gen view. */}
           <div
-            className="hidden md:grid grid-cols-[1.2fr_2fr_1fr_0.4fr] gap-4 px-6 md:px-10 py-2 text-[10px] tracking-[0.2em] uppercase"
+            className="hidden md:grid grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_4.5rem] gap-4 px-6 md:px-10 py-2 text-[10px] tracking-[0.2em] uppercase"
             style={{ borderBottom: `2px solid ${borderThick}`, color: fg60 }}
           >
+            <span className="text-left">Project</span>
             {isGenView ? (
-              <span className="text-left">Project</span>
+              <span />
             ) : (
               <button
                 onClick={() => setClientSort(clientSort === 'az' ? 'za' : 'az')}
                 className="text-left hover:opacity-80 transition-opacity"
               >
-                Client ({clientSort === 'az' ? 'A-Z' : 'Z-A'})
+                Brand ({clientSort === 'az' ? 'A-Z' : 'Z-A'})
               </button>
             )}
-            <span>{isGenView ? '' : 'Project'}</span>
-            <span>Category</span>
             {isGenView ? (
               <span className="text-right">Year</span>
             ) : (
               <button
                 onClick={() => setSortOrder(sortOrder === 'latest' ? 'earliest' : 'latest')}
-                className="text-right hover:opacity-80 transition-opacity"
+                className="text-right whitespace-nowrap hover:opacity-80 transition-opacity"
               >
                 Year {sortOrder === 'latest' ? '↓' : '↑'}
               </button>
@@ -260,7 +360,7 @@ function ArchivePageInner() {
               <span>Project</span>
             ) : (
               <button onClick={() => setClientSort(clientSort === 'az' ? 'za' : 'az')} className="hover:opacity-80">
-                Client ({clientSort === 'az' ? 'A-Z' : 'Z-A'})
+                Brand ({clientSort === 'az' ? 'A-Z' : 'Z-A'})
               </button>
             )}
             {isGenView ? (
@@ -280,7 +380,7 @@ function ArchivePageInner() {
               <div
                 key={project.slug}
                 onClick={() => handleFeaturedClick(projectHref(project, allProjects))}
-                className="archive-row block md:grid grid-cols-[1.2fr_2fr_1fr_0.4fr] gap-4 px-6 md:px-10 py-[8px] cursor-pointer items-baseline"
+                className="archive-row block md:grid grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_4.5rem] gap-4 px-6 md:px-10 py-[8px] cursor-pointer items-baseline"
                 style={{
                   borderBottom: `2px solid ${borderColor}`,
                   background: isHovered ? color : 'transparent',
@@ -296,7 +396,7 @@ function ArchivePageInner() {
                     ? 'background 0.08s ease-out, color 0.08s ease-out'
                     : 'background 1s ease-out, color 1s ease-out',
                 }}
-                onMouseEnter={() => setHoveredRow(`f-${project.slug}`)}
+                onMouseEnter={() => { setHoveredRow(`f-${project.slug}`); setActiveSlug(project.slug) }}
                 onMouseLeave={() => setHoveredRow(null)}
               >
                 <RowDesktop project={project} />
@@ -326,7 +426,7 @@ function ArchivePageInner() {
                 transition={{ duration: 0.15 }}
               >
                 <div
-                  className="archive-row block md:grid grid-cols-[1.2fr_2fr_1fr_0.4fr] gap-4 px-6 md:px-10 py-[8px] items-baseline"
+                  className="archive-row block md:grid grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_4.5rem] gap-4 px-6 md:px-10 py-[8px] items-baseline"
                   style={{
                     borderBottom: `2px solid ${borderColor}`,
                     background: isHovered ? (dark ? '#ffffff' : '#000000') : 'transparent',
@@ -336,7 +436,7 @@ function ArchivePageInner() {
                       ? 'background 0.08s ease-out, color 0.08s ease-out'
                       : 'background 1s ease-out, color 1s ease-out',
                   }}
-                  onMouseEnter={() => setHoveredRow(`a-${project.slug}`)}
+                  onMouseEnter={() => { setHoveredRow(`a-${project.slug}`); setActiveSlug(project.slug) }}
                   onMouseLeave={() => setHoveredRow(null)}
                 >
                   <RowDesktop project={project} />
@@ -356,7 +456,7 @@ function ArchivePageInner() {
               return (
                 <div
                   key={job.company}
-                  className="block md:grid grid-cols-[1.2fr_2fr_1fr_0.4fr] gap-4 px-6 md:px-10 py-[4px] items-baseline"
+                  className="block md:grid grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_4.5rem] gap-4 px-6 md:px-10 py-[4px] items-baseline"
                   style={{
                     borderBottom: `1px solid ${dark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.08)'}`,
                     background: isHovered ? hoverColor : 'transparent',
@@ -374,7 +474,6 @@ function ArchivePageInner() {
                     <span className="hidden md:block font-bold text-[11px] uppercase tracking-[0.02em] leading-tight">{job.company}</span>
                   )}
                   <span className="hidden md:block text-[11px] uppercase tracking-[0.02em] font-bold leading-tight" style={{ opacity: 0.5 }}>{job.role}</span>
-                  <span className="hidden md:block" />
                   <span className="hidden md:block text-right text-[11px] font-bold leading-tight" style={{ opacity: 0.4 }}>{job.year}</span>
                   <div className="md:hidden">
                     <div className="flex items-baseline justify-between">
@@ -389,6 +488,9 @@ function ArchivePageInner() {
                 </div>
               )
             })}
+          </div>
+
+          </div>
           </div>
 
           {/* Footer — inline marginTop: auto pushes it to the viewport
