@@ -31,10 +31,9 @@ const isVideo = (u: string) => /\.(mp4|webm|mov|m4v)(\?|$)/i.test(u)
  *  leave the Brand cell empty instead of saying it twice. */
 const nameOf = (p: { title: string; client: string }) =>
   !p.title || p.title.trim() === '-' ? p.client : p.title
-// Own projects (no separate brand) are credited to the studio.
-const brandOf = (p: { title: string; client: string }) =>
-  !p.client?.trim() || nameOf(p).trim().toLowerCase() === p.client.trim().toLowerCase()
-    ? 'XOXO' : p.client
+/** What a row is called: the brand. Own work has no brand, so its client
+ *  field holds its own name (Softboys, High Dive) — that is used as is. */
+const rowName = (p: { title: string; client: string }) => p.client?.trim() || nameOf(p)
 
 /** The one file that stands for a project in the index preview: the one
  *  picked in the admin if any, else its hero,
@@ -293,7 +292,7 @@ function ArchivePageInner() {
 
   const sortBy = useCallback((list: typeof projects) => {
     const out = [...list]
-    if (sort === 'brand') out.sort((a, b) => brandOf(a).localeCompare(brandOf(b)) || b.year - a.year)
+    if (sort === 'brand') out.sort((a, b) => rowName(a).localeCompare(rowName(b)) || b.year - a.year)
     else if (sort === 'oldest') out.sort((a, b) => a.year - b.year || a.client.localeCompare(b.client))
     else out.sort((a, b) => b.year - a.year || a.client.localeCompare(b.client))
     return out
@@ -342,13 +341,12 @@ function ArchivePageInner() {
   // "Project" cell is blank to avoid showing the name twice.
   // Desktop columns: Project / Brand / Year. Category moved to the
   // preview caption. In Gen view there's no brand, so that cell is blank.
+  // Desktop columns: Brand / Year. The project's own name is in the
+  // preview caption, so a row only needs to say whose work it is.
   const RowDesktop = ({ project }: { project: typeof projects[0] }) => (
     <>
       <span className="hidden md:block font-black text-[17px] uppercase tracking-[0.02em] leading-[1.1]">
-        {nameOf(project)}
-      </span>
-      <span className="hidden md:block text-[13px] uppercase tracking-[0.06em] font-bold leading-[1.1] opacity-60">
-        {brandOf(project)}
+        {rowName(project)}
       </span>
       <span className="hidden md:block text-right text-[17px] font-black leading-[1.1]">
         {project.year}
@@ -357,16 +355,9 @@ function ArchivePageInner() {
   )
 
   const RowMobile = ({ project }: { project: typeof projects[0] }) => (
-    <div className="md:hidden">
-      <div className="flex items-baseline justify-between">
-        <span className="font-black text-[14px] uppercase tracking-[0.02em]">
-          {nameOf(project)}
-        </span>
-        <span className="text-[14px] font-black">{project.year}</span>
-      </div>
-      {!isGenView && (
-        <span className="text-[11px] uppercase tracking-[0.02em] opacity-50 font-black">{brandOf(project)}</span>
-      )}
+    <div className="md:hidden flex items-baseline justify-between">
+      <span className="font-black text-[14px] uppercase tracking-[0.02em]">{rowName(project)}</span>
+      <span className="text-[14px] font-black">{project.year}</span>
     </div>
   )
 
@@ -447,30 +438,21 @@ function ArchivePageInner() {
               "Project" cell is left blank. Sort buttons stay live for the
               non-Gen archive list and are no-op in Gen view. */}
           <div
-            className="hidden md:grid grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_4.5rem] gap-4 px-6 md:px-10 py-2 text-[10px] tracking-[0.2em] uppercase"
+            className="hidden md:grid grid-cols-[minmax(0,1fr)_4.5rem] gap-4 px-6 md:px-10 py-2 text-[10px] tracking-[0.2em] uppercase"
             style={{ color: fg60 }}
           >
-            <span className="text-left">Project</span>
-            {isGenView ? (
-              <span>Brand</span>
-            ) : (
-              <button
-                onClick={() => setSort('brand')}
-                className="text-left hover:opacity-80 transition-opacity"
-              >
-                Brand{sort === 'brand' ? ' (A-Z)' : ''}
-              </button>
-            )}
-            {isGenView ? (
-              <span className="text-right">Year</span>
-            ) : (
-              <button
-                onClick={() => setSort(sort === 'newest' ? 'oldest' : 'newest')}
-                className="text-right whitespace-nowrap hover:opacity-80 transition-opacity"
-              >
-                Year{sort === 'newest' ? ' ↓' : sort === 'oldest' ? ' ↑' : ''}
-              </button>
-            )}
+            <button
+              onClick={() => setSort('brand')}
+              className="text-left hover:opacity-80 transition-opacity"
+            >
+              Brand{sort === 'brand' ? ' (A-Z)' : ''}
+            </button>
+            <button
+              onClick={() => setSort(sort === 'newest' ? 'oldest' : 'newest')}
+              className="text-right whitespace-nowrap hover:opacity-80 transition-opacity"
+            >
+              Year{sort === 'newest' ? ' ↓' : sort === 'oldest' ? ' ↑' : ''}
+            </button>
           </div>
 
           {/* Mobile header */}
@@ -502,7 +484,7 @@ function ArchivePageInner() {
               <div
                 key={project.slug}
                 onClick={() => handleFeaturedClick(projectHref(project, allProjects))}
-                className="archive-row block md:grid grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_4.5rem] gap-x-4 px-6 md:px-10 py-0 cursor-pointer items-baseline"
+                className="archive-row block md:grid grid-cols-[minmax(0,1fr)_4.5rem] gap-x-4 px-6 md:px-10 py-0 cursor-pointer items-baseline"
                 style={{
                   color: isHovered ? color : undefined,
                   // Asymmetric transition — instant snap when the cursor
@@ -548,7 +530,7 @@ function ArchivePageInner() {
                 transition={{ duration: 0.15 }}
               >
                 <div
-                  className="archive-row block md:grid grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_4.5rem] gap-x-4 px-6 md:px-10 py-0 items-baseline"
+                  className="archive-row block md:grid grid-cols-[minmax(0,1fr)_4.5rem] gap-x-4 px-6 md:px-10 py-0 items-baseline"
                   style={{
                     opacity: isHovered ? 1 : 0.55,
                     cursor: 'default',
