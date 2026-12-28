@@ -242,13 +242,13 @@ function ArchivePageInner() {
   // preview caption. In Gen view there's no brand, so that cell is blank.
   const RowDesktop = ({ project }: { project: typeof projects[0] }) => (
     <>
-      <span className="hidden md:block font-black text-[17px] uppercase tracking-[0.02em] leading-tight">
+      <span className="hidden md:block font-black text-[17px] uppercase tracking-[0.02em] leading-[1.1]">
         {nameOf(project)}
       </span>
-      <span className="hidden md:block text-[13px] uppercase tracking-[0.06em] font-bold leading-tight opacity-60">
+      <span className="hidden md:block text-[13px] uppercase tracking-[0.06em] font-bold leading-[1.1] opacity-60">
         {isGenView ? '' : brandOf(project)}
       </span>
-      <span className="hidden md:block text-right text-[17px] font-black leading-tight">
+      <span className="hidden md:block text-right text-[17px] font-black leading-[1.1]">
         {project.year}
       </span>
     </>
@@ -381,7 +381,7 @@ function ArchivePageInner() {
               <div
                 key={project.slug}
                 onClick={() => handleFeaturedClick(projectHref(project, allProjects))}
-                className="archive-row block md:grid grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_4.5rem] gap-4 px-6 md:px-10 py-[3px] cursor-pointer items-baseline"
+                className="archive-row block md:grid grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_4.5rem] gap-x-4 px-6 md:px-10 py-0 cursor-pointer items-baseline"
                 style={{
                   color: isHovered ? color : undefined,
                   // Asymmetric transition — instant snap when the cursor
@@ -425,7 +425,7 @@ function ArchivePageInner() {
                 transition={{ duration: 0.15 }}
               >
                 <div
-                  className="archive-row block md:grid grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_4.5rem] gap-4 px-6 md:px-10 py-[3px] items-baseline"
+                  className="archive-row block md:grid grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_4.5rem] gap-x-4 px-6 md:px-10 py-0 items-baseline"
                   style={{
                     opacity: isHovered ? 1 : 0.55,
                     cursor: 'default',
@@ -451,7 +451,7 @@ function ArchivePageInner() {
               return (
                 <div
                   key={job.company}
-                  className="block md:grid grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_4.5rem] gap-4 px-6 md:px-10 py-[2px] items-baseline"
+                  className="block md:grid grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_4.5rem] gap-x-4 px-6 md:px-10 py-0 items-baseline"
                   style={{
                     color: isHovered ? hoverColor : undefined,
                     transition: isHovered ? 'color 0.08s ease-out' : 'color 0.6s ease-out',
