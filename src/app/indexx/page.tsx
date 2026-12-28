@@ -348,6 +348,9 @@ function ArchivePageInner() {
       <span className="hidden md:block font-black text-[17px] uppercase tracking-[0.02em] leading-[1.1]">
         {rowName(project)}
       </span>
+      <span className="hidden md:block text-[11px] uppercase tracking-[0.08em] font-bold leading-[1.1] truncate opacity-50">
+        {project.tags.join(' / ')}
+      </span>
       <span className="hidden md:block text-right text-[17px] font-black leading-[1.1]">
         {project.year}
       </span>
@@ -438,18 +441,19 @@ function ArchivePageInner() {
               "Project" cell is left blank. Sort buttons stay live for the
               non-Gen archive list and are no-op in Gen view. */}
           <div
-            className="hidden md:grid grid-cols-[minmax(0,1fr)_4.5rem] gap-4 px-6 md:px-10 py-2 text-[10px] tracking-[0.2em] uppercase"
+            className="hidden md:grid grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)_3.5rem] gap-4 px-6 md:px-10 py-2 text-[10px] tracking-[0.2em] uppercase"
             style={{ color: fg60 }}
           >
             <button
               onClick={() => setSort('brand')}
-              className="text-left hover:opacity-80 transition-opacity"
+              className="text-left uppercase hover:opacity-80 transition-opacity"
             >
-              Brand{sort === 'brand' ? ' (A-Z)' : ''}
+              Project{sort === 'brand' ? ' (A-Z)' : ''}
             </button>
+            <span>Category</span>
             <button
               onClick={() => setSort(sort === 'newest' ? 'oldest' : 'newest')}
-              className="text-right whitespace-nowrap hover:opacity-80 transition-opacity"
+              className="text-right uppercase whitespace-nowrap hover:opacity-80 transition-opacity"
             >
               Year{sort === 'newest' ? ' ↓' : sort === 'oldest' ? ' ↑' : ''}
             </button>
@@ -464,7 +468,7 @@ function ArchivePageInner() {
               <span>Project</span>
             ) : (
               <button onClick={() => setSort('brand')} className="hover:opacity-80">
-                Brand{sort === 'brand' ? ' (A-Z)' : ''}
+                Project{sort === 'brand' ? ' (A-Z)' : ''}
               </button>
             )}
             {isGenView ? (
@@ -484,7 +488,7 @@ function ArchivePageInner() {
               <div
                 key={project.slug}
                 onClick={() => handleFeaturedClick(projectHref(project, allProjects))}
-                className="archive-row block md:grid grid-cols-[minmax(0,1fr)_4.5rem] gap-x-4 px-6 md:px-10 py-0 cursor-pointer items-baseline"
+                className="archive-row block md:grid grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)_3.5rem] gap-x-4 px-6 md:px-10 py-0 cursor-pointer items-baseline"
                 style={{
                   color: isHovered ? color : undefined,
                   // Asymmetric transition — instant snap when the cursor
@@ -530,7 +534,7 @@ function ArchivePageInner() {
                 transition={{ duration: 0.15 }}
               >
                 <div
-                  className="archive-row block md:grid grid-cols-[minmax(0,1fr)_4.5rem] gap-x-4 px-6 md:px-10 py-0 items-baseline"
+                  className="archive-row block md:grid grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)_3.5rem] gap-x-4 px-6 md:px-10 py-0 items-baseline"
                   style={{
                     opacity: isHovered ? 1 : 0.55,
                     cursor: 'default',
@@ -556,7 +560,7 @@ function ArchivePageInner() {
               return (
                 <div
                   key={job.company}
-                  className="block md:grid grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_4.5rem] gap-x-4 px-6 md:px-10 py-0 items-baseline"
+                  className="block md:grid grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)_3.5rem] gap-x-4 px-6 md:px-10 py-0 items-baseline"
                   style={{
                     color: isHovered ? hoverColor : undefined,
                     transition: isHovered ? 'color 0.08s ease-out' : 'color 0.6s ease-out',
@@ -641,7 +645,7 @@ function ArchivePageInner() {
                     { value: 'featured', label: 'Featured' },
                     { value: 'newest', label: 'Newest' },
                     { value: 'oldest', label: 'Oldest' },
-                    { value: 'brand', label: 'Brand A–Z' },
+                    { value: 'brand', label: 'A–Z' },
                   ]}
                 />
                 <FilterGroup<string>
