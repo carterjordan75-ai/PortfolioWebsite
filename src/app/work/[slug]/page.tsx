@@ -1,4 +1,5 @@
 'use client'
+import { orderTags } from '@/lib/tagOrder'
 
 import { MailIcon, InstagramIcon, CopyrightIcon } from '@/components/FooterIcons'
 import { useState, useEffect, useCallback, useMemo } from 'react'
@@ -598,7 +599,7 @@ Contact: carterjordan75@gmail.com`
 
               {/* Tags scattered inline with different sizes */}
               <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0 mb-4">
-                {project.tags.map((tag, i) => (
+                {orderTags(project.tags).map((tag, i) => (
                   <span key={i} className={i === 0 ? 'font-black text-[13px]' : 'font-light text-[10px]'} style={{ opacity: i === 0 ? 1 : 0.6 }}>
                     {tag.toLowerCase()}{i < project.tags.length - 1 && <span className="font-light ml-1" style={{ opacity: 0.2 }}>/</span>}
                   </span>

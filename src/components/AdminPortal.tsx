@@ -17,6 +17,7 @@ import { prepareForUpload, isMp4, type VideoQuality } from '@/lib/convertVideo'
 import { mirrorToMisc } from '@/lib/miscMirror'
 import MediaLibraryPicker from './MediaLibraryPicker'
 import { markAnchor, anchorTranslate } from '@/lib/markAnchor'
+import { formatTags } from '@/lib/tagOrder'
 
 const ADMIN_PASSWORD = '3432'
 
@@ -1473,7 +1474,7 @@ function IndexAdminPanel({ onClose }: { onClose: () => void }) {
               </span>
               <span className="w-[32%] text-white/50 text-[9px] truncate pr-2">{p.title}</span>
               <span className="w-[12%] text-white/40 text-[9px] font-mono">{p.year}</span>
-              <span className="w-[15%] text-white/30 text-[7px] uppercase">{p.tags?.join(' / ')}</span>
+              <span className="w-[15%] text-white/30 text-[7px] uppercase">{formatTags(p.tags)}</span>
               <span className="w-[13%] flex gap-2 justify-end opacity-0 group-hover:opacity-100 transition-opacity">
                 <button onClick={() => startEdit(p)} className="text-white/40 text-[8px] hover:text-white">Edit</button>
                 <button onClick={() => handleDelete(p.slug)} className="text-red-400/40 text-[8px] hover:text-red-400">✕</button>

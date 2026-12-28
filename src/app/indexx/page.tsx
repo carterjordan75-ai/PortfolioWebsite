@@ -2,6 +2,7 @@
 
 import { MailIcon, InstagramIcon, CopyrightIcon } from '@/components/FooterIcons'
 import { projectHref } from '@/lib/projectUrl'
+import { formatTags, orderTags } from '@/lib/tagOrder'
 
 import { useState, useEffect, useMemo, useCallback, Suspense } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
@@ -98,7 +99,7 @@ function IndexPreview({ project, fg60 }: { project: IndexProject | null; fg60: s
             {nameOf(project) !== project.client && (
               <div className="italic normal-case text-[15px] tracking-normal">{project.title}</div>
             )}
-            <div style={{ color: fg60 }}>{project.tags.join(' / ')}, {project.year}</div>
+            <div style={{ color: fg60 }}>{formatTags(project.tags)}, {project.year}</div>
           </>
         )}
       </div>
@@ -282,7 +283,7 @@ function ArchivePageInner() {
   const categories = useMemo(() => {
     const set = new Set<string>()
     for (const p of source) for (const t of p.tags || []) set.add(t)
-    return Array.from(set).sort((a, b) => a.localeCompare(b))
+    return orderTags(Array.from(set))
   }, [source])
 
   const inCategory = useCallback(
@@ -349,7 +350,7 @@ function ArchivePageInner() {
         {rowName(project)}
       </span>
       <span className="hidden md:block text-[11px] uppercase tracking-[0.08em] font-bold leading-[1.1] truncate opacity-50">
-        {project.tags.join(' / ')}
+        {formatTags(project.tags)}
       </span>
       <span className="hidden md:block text-right text-[17px] font-black leading-[1.1]">
         {project.year}
