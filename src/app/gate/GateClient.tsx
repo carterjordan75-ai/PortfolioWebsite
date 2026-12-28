@@ -65,91 +65,86 @@ export default function GateClient({ bio }: { bio: GateBio }) {
         style={{ background: 'radial-gradient(circle at center, rgba(0,0,0,0.15) 0%, rgba(0,0,0,0.55) 100%)' }}
       />
 
-      {/* Upper part: the mark and a short bio, centred in the space
-          above the passcode. Same words as the info popup (admin → info),
-          read on the server so the gate needs no login to show them. */}
-      <div className="relative flex-1 w-full flex flex-col items-center justify-center text-center min-h-0">
+      {/* Top: name, set like the info popup, with the XOXO mark under it. */}
+      <header className="relative w-full flex flex-col items-center text-center pt-14 md:pt-16">
+        <h1 className="leading-[1] whitespace-nowrap" style={{ textShadow: '0 2px 14px rgba(0,0,0,0.45)' }}>
+          <span className="font-light text-[clamp(1.6rem,5vw,3.4rem)] tracking-[-0.01em]">(</span>
+          <span className="font-black text-[clamp(1.8rem,5.6vw,3.8rem)] tracking-[-0.02em] uppercase">Jordan</span>
+          <span className="font-extralight text-[clamp(1.1rem,3.2vw,2.2rem)] tracking-[0.1em] uppercase" style={{ color: 'rgba(255,255,255,0.6)' }}>&apos;</span>
+          <span className="font-black text-[clamp(1.8rem,5.6vw,3.8rem)] tracking-[-0.02em] uppercase">Carter</span>
+          <span className="font-light text-[clamp(1.6rem,5vw,3.4rem)] tracking-[-0.01em]">)</span>
+        </h1>
         <div
-          className="block mb-7"
-          style={{ width: 'clamp(10rem, 24vw, 17rem)' }}
+          className="block mt-4"
+          style={{ width: 'clamp(7rem, 13vw, 10rem)' }}
           draggable={false}
           onDragStart={(e) => e.preventDefault()}
         >
-          {/* XOXO wordmark, animated once then held. White ink: the
-              backdrop is always the dark video. */}
+          {/* Animated once, then held. White ink over the dark video. */}
           <XoxoBrandLoader ink="#ffffff" />
         </div>
+      </header>
 
-        <p
-          className="text-[9px] md:text-[10px] tracking-[0.2em] uppercase font-bold mb-4"
-          style={{ color: 'rgba(255,255,255,0.6)', textShadow: '0 1px 6px rgba(0,0,0,0.5)' }}
-        >
-          {bio.subtitle}
+      {/* Middle: the bio, same words as the info popup (admin → info). */}
+      <section className="relative flex-1 w-full flex flex-col items-center justify-center text-center min-h-0 py-6">
+        <p className="text-[10px] tracking-[0.15em] uppercase mb-4" style={{ color: 'rgba(255,255,255,0.6)' }}>
+          [{bio.subtitle}]
         </p>
         <p
-          className="text-[10px] md:text-[11px] leading-[1.7] tracking-[0.06em] uppercase font-bold max-w-[440px]"
-          style={{ color: 'rgba(255,255,255,0.85)', textShadow: '0 1px 8px rgba(0,0,0,0.55)' }}
+          className="text-[11px] md:text-[12px] leading-[1.65] tracking-[0.04em] uppercase font-black max-w-[460px]"
+          style={{ color: 'rgba(255,255,255,0.9)', textShadow: '0 1px 8px rgba(0,0,0,0.55)' }}
         >
           {bio.blurb}
         </p>
-        <p
-          className="mt-5 text-[9px] tracking-[0.14em] uppercase flex items-center gap-2"
-          style={{ color: 'rgba(255,255,255,0.55)', textShadow: '0 1px 6px rgba(0,0,0,0.5)' }}
-        >
-          <span>{bio.location}</span>
-          <span style={{ color: 'rgba(255,255,255,0.25)' }}>|</span>
-          <span>Currently at <span className="font-black" style={{ color: '#fff' }}>{bio.currentlyAt}</span></span>
+        <p className="mt-5 text-[10px] tracking-[0.15em] uppercase flex flex-wrap justify-center gap-x-4 gap-y-1" style={{ color: 'rgba(255,255,255,0.6)' }}>
+          <span>[{bio.location}]</span>
+          <span>[currently at <span className="font-black" style={{ color: '#fff' }}>{bio.currentlyAt}</span>]</span>
         </p>
-      </div>
+      </section>
 
-      {/* Bottom: the passcode, one row. */}
+      {/* Bottom: the passcode — outline field and a round outline Enter,
+          the same shapes as the footer buttons across the site. */}
       <form
         onSubmit={handleSubmit}
         className="relative w-full max-w-sm flex flex-col items-center text-center pb-10 md:pb-12"
       >
-        <p
-          className="text-[9px] uppercase tracking-[0.22em] font-bold mb-3"
-          style={{ opacity: 0.55, color: '#fff', textShadow: '0 1px 6px rgba(0,0,0,0.5)' }}
-        >
-          Currently under construction
+        <p className="text-[10px] tracking-[0.15em] uppercase mb-3" style={{ color: 'rgba(255,255,255,0.55)' }}>
+          [currently under construction]
         </p>
-        <div className="w-full flex items-center gap-2">
-        <input
-          type="password"
-          value={passcode}
-          onChange={(e) => { setPasscode(e.target.value); setError('') }}
-          placeholder="Enter passcode"
-          autoFocus
-          className="flex-1 min-w-0 text-center text-[12px] uppercase tracking-[0.18em] font-bold py-3 px-4 rounded-full outline-none"
-          style={{
-            background: 'rgba(255,255,255,0.08)',
-            border: `1px solid ${error ? '#ff6666' : 'rgba(255,255,255,0.22)'}`,
-            color: '#fff',
-            backdropFilter: 'blur(10px)',
-            WebkitBackdropFilter: 'blur(10px)',
-            transition: 'border-color 0.18s ease-out, background 0.18s ease-out',
-          }}
-        />
-
-
-        <button
-          type="submit"
-          disabled={submitting || !passcode}
-          className="shrink-0 py-3 px-6 rounded-full text-[10px] uppercase tracking-[0.18em] font-bold transition-all hover:scale-105 disabled:opacity-30 disabled:cursor-not-allowed"
-          style={{
-            background: 'rgba(255,255,255,0.92)',
-            color: '#0a0a0a',
-            border: 'none',
-          }}
-        >
-          {submitting ? 'Checking…' : 'Enter'}
-        </button>
+        <div className="w-full flex items-center gap-3">
+          <input
+            type="password"
+            value={passcode}
+            onChange={(e) => { setPasscode(e.target.value); setError('') }}
+            placeholder="Passcode"
+            aria-label="Passcode"
+            autoFocus
+            className="flex-1 min-w-0 h-14 text-center text-[13px] uppercase tracking-[0.2em] font-black px-5 rounded-full outline-none placeholder:text-white/40 focus:bg-white/10"
+            style={{
+              background: 'transparent',
+              border: `1.5px solid ${error ? '#ff6666' : 'rgba(255,255,255,0.7)'}`,
+              color: '#fff',
+              transition: 'border-color 0.18s ease-out, background 0.18s ease-out',
+            }}
+          />
+          <button
+            type="submit"
+            disabled={submitting || !passcode}
+            aria-label="Enter"
+            title="Enter"
+            className="shrink-0 w-14 h-14 rounded-full flex items-center justify-center transition-all hover:scale-105 disabled:opacity-35 disabled:hover:scale-100 disabled:cursor-not-allowed"
+            style={{ border: '1.5px solid rgba(255,255,255,0.7)', color: '#fff', background: passcode ? 'rgba(255,255,255,0.12)' : 'transparent' }}
+          >
+            {submitting ? '…' : (
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                <path d="M4 12h15M13 6l6 6-6 6" />
+              </svg>
+            )}
+          </button>
         </div>
-        {error && (
-          <p className="text-[10px] uppercase tracking-[0.15em] font-bold mt-3" style={{ color: '#ff8080', textShadow: '0 1px 4px rgba(0,0,0,0.5)' }}>
-            {error}
-          </p>
-        )}
+        <p className="h-4 mt-3 text-[10px] uppercase tracking-[0.15em] font-black" style={{ color: '#ff8080' }} aria-live="polite">
+          {error ? `[${error}]` : ''}
+        </p>
       </form>
     </main>
   )
