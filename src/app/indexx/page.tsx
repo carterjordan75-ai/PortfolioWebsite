@@ -515,7 +515,7 @@ function ArchivePageInner() {
           {/* Divider with gap — hidden in Gen view since there's no archive
               section below it. */}
           {!isGenView && featured.length > 0 && archive.length > 0 && (
-            <div className="px-6 md:px-10 py-4">
+            <div className="px-6 md:px-10 py-2">
               <div style={{ borderTop: `1px solid ${borderThick}` }} />
             </div>
           )}
