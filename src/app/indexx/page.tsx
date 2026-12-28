@@ -258,11 +258,11 @@ function ArchivePageInner() {
   const categories = useMemo(() => {
     const set = new Set<string>()
     for (const p of source) for (const t of p.tags || []) set.add(t)
-    return [...set].sort((a, b) => a.localeCompare(b))
+    return Array.from(set).sort((a, b) => a.localeCompare(b))
   }, [source])
 
   const inCategory = useCallback(
-    (p: typeof projects[0]) => category === 'all' || (p.tags || []).includes(category),
+    (p: typeof projects[0]) => category === 'all' || ((p.tags || []) as string[]).includes(category),
     [category],
   )
 
