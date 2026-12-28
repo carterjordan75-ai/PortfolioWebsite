@@ -554,14 +554,14 @@ function ArchivePageInner() {
 
           {/* Employment rows — compact. Hidden in Gen view (irrelevant to
               the generative-films-only index). */}
-          <div className="mt-8" style={{ display: isGenView ? 'none' : undefined }}>
+          <div className="mt-5" style={{ display: isGenView ? 'none' : undefined }}>
             {employmentData.map((job, empIdx) => {
               const isHovered = hoveredRow === `emp-${job.company}`
               const hoverColor = hoverColors[empIdx % hoverColors.length]
               return (
                 <div
                   key={job.company}
-                  className="block md:grid grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)_3.5rem] gap-x-4 px-6 md:px-10 py-0 items-baseline"
+                  className="block md:grid grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)_auto] gap-x-4 px-6 md:px-10 py-0 items-baseline"
                   style={{
                     color: isHovered ? hoverColor : undefined,
                     transition: isHovered ? 'color 0.08s ease-out' : 'color 0.6s ease-out',
@@ -570,12 +570,12 @@ function ArchivePageInner() {
                   onMouseLeave={() => setHoveredRow(null)}
                 >
                   {job.link ? (
-                    <a href={job.link} target="_blank" rel="noopener noreferrer" className="hidden md:block font-bold text-[11px] uppercase tracking-[0.02em] leading-tight hover:underline">{job.company}</a>
+                    <a href={job.link} target="_blank" rel="noopener noreferrer" className="hidden md:block font-bold text-[11px] uppercase tracking-[0.02em] leading-[1.1] hover:underline">{job.company}</a>
                   ) : (
-                    <span className="hidden md:block font-bold text-[11px] uppercase tracking-[0.02em] leading-tight">{job.company}</span>
+                    <span className="hidden md:block font-bold text-[11px] uppercase tracking-[0.02em] leading-[1.1]">{job.company}</span>
                   )}
-                  <span className="hidden md:block text-[11px] uppercase tracking-[0.02em] font-bold leading-tight" style={{ opacity: 0.5 }}>{job.role}</span>
-                  <span className="hidden md:block text-right text-[11px] font-bold leading-tight" style={{ opacity: 0.4 }}>{job.year}</span>
+                  <span className="hidden md:block text-[11px] uppercase tracking-[0.02em] font-bold leading-[1.1]" style={{ opacity: 0.5 }}>{job.role}</span>
+                  <span className="hidden md:block text-right text-[11px] font-bold leading-[1.1] whitespace-nowrap" style={{ opacity: 0.4 }}>{job.year}</span>
                   <div className="md:hidden">
                     <div className="flex items-baseline justify-between">
                       {job.link ? (
