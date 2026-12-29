@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { applyLogoScales, readLogoScales, scaled, LOGO_SCALE_PAGE } from '@/lib/logoScale'
 import { RESERVED } from '@/lib/projectUrl'
 import { usePathname } from 'next/navigation'
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useDarkMode } from '@/contexts/DarkModeContext'
 import { XOXO_LOGO_URL } from '@/lib/xoxoLogoUrl'
@@ -40,24 +40,7 @@ export default function Navigation() {
   // future nav item that supplies a `description`).
   const [indexHover, setIndexHover] = useState(false)
   const [tipHover, setTipHover] = useState<string | null>(null)
-  // Distance to slide the tooltip LEFT so it lines up under the INDEX
-  // wrapper rather than under its own item. Captured synchronously when
-  // the hover starts so the tooltip mounts already at the right X.
-  const [tipOffset, setTipOffset] = useState(0)
-  const indexWrapperRef = useRef<HTMLDivElement | null>(null)
-  const tipWrapperRefs = useRef<Record<string, HTMLDivElement | null>>({})
-
-  const handleTipEnter = (href: string) => {
-    const indexEl = indexWrapperRef.current
-    const ownEl = tipWrapperRefs.current[href]
-    if (indexEl && ownEl) {
-      const offset = indexEl.getBoundingClientRect().left - ownEl.getBoundingClientRect().left
-      setTipOffset(offset)
-    } else {
-      setTipOffset(0)
-    }
-    setTipHover(href)
-  }
+  const handleTipEnter = (href: string) => setTipHover(href)
   // Header minimize state. Only available on the home page. When true, the
   // header slides off-screen and a small floating pill in the top-center
   // restores it on click.
@@ -309,11 +292,9 @@ export default function Navigation() {
                   </a>
                 ) : item.href === '/indexx' ? (
                   // Hover drops the label and leaves a small line at its old
-                  // spot (same motion as Misc), but opens no menu. The ref is
-                  // kept because the Misc tooltip lines itself up under INDEX.
+                  // spot (same motion as Misc), but opens no menu.
                   <div
                     key={item.href}
-                    ref={indexWrapperRef}
                     className="relative"
                     style={{ zIndex: 10000 }}
                     onMouseEnter={() => setIndexHover(true)}
@@ -377,7 +358,6 @@ export default function Navigation() {
                   // without exiting the hover region.
                   <div
                     key={item.href}
-                    ref={(el) => { tipWrapperRefs.current[item.href] = el }}
                     className="relative"
                     style={{ zIndex: 10000 }}
                     onMouseEnter={() => handleTipEnter(item.href)}
