@@ -565,6 +565,7 @@ export default function Home() {
                   {minimal && (
                     <span aria-hidden className="absolute inset-0 rounded-full overflow-hidden pointer-events-none">
                       <span className="vp-orb" />
+                      <span className="vp-orb vp-orb-b" />
                     </span>
                   )}
                   <span className="relative">View project</span> <span aria-hidden="true" className="relative">→</span>
