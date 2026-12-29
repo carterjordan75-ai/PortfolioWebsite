@@ -75,7 +75,7 @@ export default function GateClient({ bio }: { bio: GateBio }) {
           <span className="font-light text-[clamp(1.6rem,5vw,3.4rem)] tracking-[-0.01em]">)</span>
         </h1>
         <div
-          className="block mt-4"
+          className="block mt-[clamp(2.5rem,7vh,4.5rem)]"
           style={{ width: 'clamp(7rem, 13vw, 10rem)' }}
           draggable={false}
           onDragStart={(e) => e.preventDefault()}
@@ -91,13 +91,12 @@ export default function GateClient({ bio }: { bio: GateBio }) {
           [{bio.subtitle}]
         </p>
         <p
-          className="text-[11px] md:text-[12px] leading-[1.65] tracking-[0.04em] uppercase font-black max-w-[460px]"
-          style={{ color: 'rgba(255,255,255,0.9)', textShadow: '0 1px 8px rgba(0,0,0,0.55)' }}
+          className="text-[11px] md:text-[12px] leading-[1.7] tracking-[0.06em] uppercase font-medium max-w-[460px]"
+          style={{ color: 'rgba(255,255,255,0.82)', textShadow: '0 1px 8px rgba(0,0,0,0.55)' }}
         >
           {bio.blurb}
         </p>
         <p className="mt-5 text-[10px] tracking-[0.15em] uppercase flex flex-wrap justify-center gap-x-4 gap-y-1" style={{ color: 'rgba(255,255,255,0.6)' }}>
-          <span>[{bio.location}]</span>
           <span>[currently at <span className="font-black" style={{ color: '#fff' }}>{bio.currentlyAt}</span>]</span>
         </p>
       </section>
