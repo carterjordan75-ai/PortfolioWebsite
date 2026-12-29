@@ -406,24 +406,31 @@ body.archive-dark .glass-footer {
   75% { transform: translate(2vw, -5vh) scale(0.98); }
 }
 
-/* Minimal home: a frosted glow orb drifting slowly inside View project. */
+/* Minimal home: a large, soft, shape-shifting frosted glow drifting
+   slowly inside View project. The blob's border-radius morphs while it
+   wanders, so it never reads as a circle. */
 .vp-orb {
   position: absolute;
   top: 50%;
   left: 0;
-  width: 46px;
-  height: 46px;
-  margin-top: -23px;
-  border-radius: 9999px;
-  background: radial-gradient(circle, rgba(255,255,255,0.55) 0%, rgba(255,255,255,0.18) 45%, rgba(255,255,255,0) 70%);
-  filter: blur(6px);
-  animation: vp-orb 7s ease-in-out infinite;
+  width: 84px;
+  height: 58px;
+  margin-top: -29px;
+  background: radial-gradient(ellipse at 40% 45%, rgba(255,255,255,0.5) 0%, rgba(255,255,255,0.2) 40%, rgba(255,255,255,0) 72%);
+  filter: blur(9px);
+  border-radius: 62% 38% 54% 46% / 48% 60% 40% 52%;
+  animation: vp-orb-move 14s ease-in-out infinite, vp-orb-morph 9s ease-in-out infinite;
 }
-@keyframes vp-orb {
-  0%   { transform: translate(-30%, -12%); }
-  30%  { transform: translate(110%, 14%); }
-  55%  { transform: translate(230%, -10%); }
-  80%  { transform: translate(90%, 12%); }
-  100% { transform: translate(-30%, -12%); }
+@keyframes vp-orb-move {
+  0%   { transform: translate(-45%, -10%) rotate(0deg); }
+  25%  { transform: translate(40%, 12%) rotate(40deg); }
+  50%  { transform: translate(95%, -8%) rotate(95deg); }
+  75%  { transform: translate(20%, 10%) rotate(150deg); }
+  100% { transform: translate(-45%, -10%) rotate(180deg); }
 }
-@media (prefers-reduced-motion: reduce) { .vp-orb { animation: none; transform: translate(100%, 0); } }
+@keyframes vp-orb-morph {
+  0%, 100% { border-radius: 62% 38% 54% 46% / 48% 60% 40% 52%; }
+  33%      { border-radius: 38% 62% 42% 58% / 62% 38% 58% 42%; }
+  66%      { border-radius: 54% 46% 66% 34% / 40% 56% 44% 60%; }
+}
+@media (prefers-reduced-motion: reduce) { .vp-orb { animation: none; transform: translate(30%, 0); } }
