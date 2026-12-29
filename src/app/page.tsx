@@ -488,7 +488,7 @@ export default function Home() {
               <div className="absolute bottom-8 right-6 z-10 pointer-events-none flex flex-col items-end">
                 {(v.title || v.label) && (
                   <h2
-                    className="text-xl md:text-3xl font-black uppercase leading-[0.95] tracking-tight text-white"
+                    className={`${minimal ? 'text-base md:text-xl' : 'text-xl md:text-3xl'} font-black uppercase leading-[0.95] tracking-tight text-white`}
                     style={{ textShadow: '0 2px 14px rgba(0,0,0,0.55)' }}
                   >
                     {v.title || v.label}
@@ -549,7 +549,7 @@ export default function Home() {
                   // index dropdown's segments already do their hover.
                   onMouseEnter={(e) => { e.currentTarget.style.opacity = '1' }}
                   onMouseLeave={(e) => { e.currentTarget.style.opacity = '0.55' }}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-[9px] uppercase tracking-[0.16em] font-bold text-white hover:scale-105 active:scale-95"
+                  className="relative inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-[9px] uppercase tracking-[0.16em] font-bold text-white hover:scale-105 active:scale-95"
                   style={{
                     border: '1px solid rgba(255,255,255,0.35)',
                     background: 'rgba(0,0,0,0.22)',
@@ -560,6 +560,15 @@ export default function Home() {
                     transition: 'opacity 0.18s ease-out, transform 0.32s cubic-bezier(0.34, 1.56, 0.64, 1)',
                   }}
                 >
+                  {/* Minimal study: a bright segment travels round the
+                      outline so the button is found without shouting. */}
+                  {minimal && (
+                    <svg aria-hidden className="absolute inset-0 w-full h-full overflow-visible pointer-events-none">
+                      <rect x="0" y="0" width="100%" height="100%" rx="15" ry="15"
+                        pathLength={100} fill="none" stroke="#fff" strokeWidth="1.25" strokeLinecap="round"
+                        className="vp-trace" />
+                    </svg>
+                  )}
                   View project <span aria-hidden="true">→</span>
                 </Link>
               </div>

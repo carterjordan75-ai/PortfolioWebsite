@@ -158,13 +158,11 @@ export default function Navigation() {
         >
           {/* Left: Info, opening the usual info popup. */}
           <div className="flex text-[11px] uppercase tracking-[0.06em] pointer-events-auto" style={{ fontFamily: MONO }}>
-            <button onClick={(e) => { e.stopPropagation(); openInfo() }} className="uppercase hover:opacity-60 transition-opacity" aria-label="About">
-              Info
-            </button>
+            <DropLink label="Info" onClick={openInfo} />
           </div>
           <Link href="/home-minimal" className="pointer-events-auto hover:opacity-80 transition-opacity" aria-label="XOXO, home">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={XOXO_LOGO_URL} alt="XOXO" className="block w-[92px] md:w-[108px]"
+            <img src={XOXO_LOGO_URL} alt="XOXO" className="block w-[106px] md:w-[124px]"
               style={{ filter: 'invert(1) drop-shadow(0 1px 8px rgba(0,0,0,0.25))' }} />
           </Link>
           {/* Right: Index and Misc, with the site's hover drop. */}
@@ -736,12 +734,11 @@ export default function Navigation() {
  * a touch, and a short line marks where it was. A click target spans the
  * whole band so the link still lands wherever the cursor is.
  */
-function DropLink({ href, label }: { href: string; label: string }) {
+function DropLink({ href, label, onClick }: { href?: string; label: string; onClick?: () => void }) {
   const [hover, setHover] = useState(false)
   return (
     <div className="relative" onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}>
-      <Link
-        href={href}
+      <span
         className="inline-block"
         style={{
           position: 'relative',
@@ -751,7 +748,7 @@ function DropLink({ href, label }: { href: string; label: string }) {
         }}
       >
         {label}
-      </Link>
+      </span>
       <AnimatePresence>
         {hover && (
           <motion.div
@@ -764,8 +761,13 @@ function DropLink({ href, label }: { href: string; label: string }) {
           />
         )}
       </AnimatePresence>
-      {hover && (
-        <Link href={href} aria-label={label} style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 36 }} />
+      {/* One click target over the label's whole travel — a link, or a
+          button for Info. Present always so keyboard users can reach it. */}
+      {href ? (
+        <Link href={href} aria-label={label} style={{ position: 'absolute', top: 0, left: 0, right: 0, height: hover ? 36 : '100%' }} />
+      ) : (
+        <button type="button" aria-label={label} onClick={(e) => { e.stopPropagation(); onClick?.() }}
+          style={{ position: 'absolute', top: 0, left: 0, right: 0, height: hover ? 36 : '100%', background: 'transparent', border: 0, padding: 0, cursor: 'pointer' }} />
       )}
     </div>
   )
