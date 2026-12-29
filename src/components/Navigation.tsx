@@ -38,6 +38,7 @@ export default function Navigation() {
   // Tooltip hover — keyed by href. Only one nav item can be hovered at a
   // time, so a single string-or-null state covers Misc + Play (and any
   // future nav item that supplies a `description`).
+  const [indexHover, setIndexHover] = useState(false)
   const [tipHover, setTipHover] = useState<string | null>(null)
   // Distance to slide the tooltip LEFT so it lines up under the INDEX
   // wrapper rather than under its own item. Captured synchronously when
@@ -307,18 +308,65 @@ export default function Navigation() {
                     <XuoxeMark />
                   </a>
                 ) : item.href === '/indexx' ? (
-                  // Plain link, no hover dropdown. The wrapper keeps its ref
-                  // because the Misc tooltip lines itself up under INDEX.
-                  <div key={item.href} ref={indexWrapperRef} className="relative">
+                  // Hover drops the label and leaves a small line at its old
+                  // spot (same motion as Misc), but opens no menu. The ref is
+                  // kept because the Misc tooltip lines itself up under INDEX.
+                  <div
+                    key={item.href}
+                    ref={indexWrapperRef}
+                    className="relative"
+                    style={{ zIndex: 10000 }}
+                    onMouseEnter={() => setIndexHover(true)}
+                    onMouseLeave={() => setIndexHover(false)}
+                  >
                     <Link
                       href={item.href}
-                      className={`text-sm font-bold uppercase tracking-wider hover:opacity-70 hover:scale-110 inline-block ${
+                      className={`text-sm font-bold uppercase tracking-wider inline-block ${
                         pathname.startsWith(item.href) ? 'opacity-100' : 'opacity-50'
                       }`}
-                      style={{ transition: 'transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.18s ease-out' }}
+                      style={{
+                        position: 'relative',
+                        zIndex: 10000,
+                        transition: 'transform 0.32s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.22s ease-out',
+                        transform: indexHover ? 'translateY(22px) scale(1.1)' : 'translateY(0) scale(1)',
+                        opacity: indexHover ? 0.85 : (pathname.startsWith(item.href) ? 1 : 0.5),
+                      }}
                     >
                       {item.label}
                     </Link>
+                    <AnimatePresence>
+                      {indexHover && (
+                        <motion.div
+                          initial={{ opacity: 0, scaleY: 0 }}
+                          animate={{ opacity: 0.55, scaleY: 1 }}
+                          exit={{ opacity: 0, scaleY: 0 }}
+                          transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+                          style={{
+                            position: 'absolute',
+                            top: 2,
+                            left: '50%',
+                            marginLeft: -1,
+                            width: 2,
+                            height: 12,
+                            borderRadius: 1,
+                            background: 'currentColor',
+                            transformOrigin: 'center',
+                            zIndex: 10001,
+                            pointerEvents: 'none',
+                          }}
+                          aria-hidden="true"
+                        />
+                      )}
+                    </AnimatePresence>
+                    {/* Click target spanning the line, the gap and the
+                        dropped label, so a click anywhere in that band lands. */}
+                    {indexHover && (
+                      <Link
+                        href={item.href}
+                        aria-label={item.label}
+                        style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 44, zIndex: 10002 }}
+                      />
+                    )}
                   </div>
                 ) : item.description ? (
                   // Items with a description (Misc, Play) get the same
