@@ -2,19 +2,12 @@
 
 import Link from 'next/link'
 import { applyLogoScales, readLogoScales, scaled, LOGO_SCALE_PAGE } from '@/lib/logoScale'
-import { projectHref, RESERVED } from '@/lib/projectUrl'
+import { RESERVED } from '@/lib/projectUrl'
 import { usePathname } from 'next/navigation'
-import { useState, useEffect, useRef, useCallback } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { useRouter } from 'next/navigation'
 import { useDarkMode } from '@/contexts/DarkModeContext'
-import { projects } from '@/data/projects'
 import { XOXO_LOGO_URL } from '@/lib/xoxoLogoUrl'
-
-const hoverColors = [
-  '#e94560', '#ff6b35', '#00b4d8', '#7209b7', '#06d6a0',
-  '#fb5607', '#3a86ff', '#8338ec', '#ff006e', '#38b000',
-]
 
 const navItems: { href: string; label: string; description?: string; xuoxe?: boolean }[] = [
   { href: '/indexx', label: 'Index' },
@@ -42,7 +35,6 @@ export default function Navigation() {
   const pathname = usePathname()
   const [mobileOpen, setMobileOpen] = useState(false)
   const { dark, setDark, fg } = useDarkMode()
-  const [indexHover, setIndexHover] = useState(false)
   // Tooltip hover — keyed by href. Only one nav item can be hovered at a
   // time, so a single string-or-null state covers Misc + Play (and any
   // future nav item that supplies a `description`).
@@ -69,39 +61,6 @@ export default function Navigation() {
   // header slides off-screen and a small floating pill in the top-center
   // restores it on click.
   const [headerMinimized, setHeaderMinimized] = useState(false)
-  // The WHOLE project set, not just featured: the Index dropdown is a
-  // curated list of names now, and a name shouldn't vanish because its
-  // project lost the featured flag. The full set is also the correct
-  // second argument for projectHref, which disambiguates numbered brand
-  // URLs (/nike-2) against siblings — featured-only could miscount.
-  const [allProjects, setAllProjects] = useState(projects)
-  const router = useRouter()
-
-  // Fetch latest projects from API (includes admin-added ones).
-  // Wrapped so it can re-run — a single mount-time fetch left the dropdown
-  // stale when a project was added via the admin modal (no reload happens),
-  // so we also refetch every time the INDEX dropdown opens and whenever an
-  // admin save broadcasts the `admin-saved` event.
-  const fetchFeatured = useCallback(() => {
-    fetch('/api/projects', { cache: 'no-store' })
-      .then(r => r.json())
-      .then(data => {
-        if (data.projects && data.projects.length > 0) {
-          setAllProjects(data.projects)
-        }
-      })
-      .catch(() => {})
-  }, [])
-
-  useEffect(() => {
-    fetchFeatured()
-  }, [fetchFeatured])
-
-  useEffect(() => {
-    const onSaved = () => fetchFeatured()
-    window.addEventListener('admin-saved', onSaved)
-    return () => window.removeEventListener('admin-saved', onSaved)
-  }, [fetchFeatured])
   const [showInfo, setShowInfo] = useState(false)
   const [infoDismissable, setInfoDismissable] = useState(false)
   const [infoData, setInfoData] = useState<Record<string, string>>({})
@@ -348,210 +307,18 @@ export default function Navigation() {
                     <XuoxeMark />
                   </a>
                 ) : item.href === '/indexx' ? (
-                  <div
-                    key={item.href}
-                    ref={indexWrapperRef}
-                    className="relative"
-                    style={{ zIndex: 10000 }}
-                    onMouseEnter={() => { setIndexHover(true); fetchFeatured() }}
-                    onMouseLeave={() => setIndexHover(false)}
-                  >
-                    {/* Index link — visually stays in its hover state (scale + opacity)
-                        for as long as the dropdown is open. On hover, the label also
-                        slides DOWN ~22px to align with the bottom edge of the header,
-                        so the dropdown reads as "dropping out of" the title. */}
+                  // Plain link, no hover dropdown. The wrapper keeps its ref
+                  // because the Misc tooltip lines itself up under INDEX.
+                  <div key={item.href} ref={indexWrapperRef} className="relative">
                     <Link
                       href={item.href}
-                      className={`text-sm font-bold uppercase tracking-wider inline-block ${
+                      className={`text-sm font-bold uppercase tracking-wider hover:opacity-70 hover:scale-110 inline-block ${
                         pathname.startsWith(item.href) ? 'opacity-100' : 'opacity-50'
                       }`}
-                      style={{
-                        // position+zIndex keeps the INDEX label clickable when its
-                        // translated position visually overlaps the hover-bridge.
-                        position: 'relative',
-                        zIndex: 10000,
-                        transition: 'transform 0.32s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.22s ease-out',
-                        transform: indexHover ? 'translateY(22px) scale(1.1)' : 'translateY(0) scale(1)',
-                        opacity: indexHover
-                          ? 0.85
-                          : (pathname.startsWith(item.href) ? 1 : 0.5),
-                      }}
+                      style={{ transition: 'transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.18s ease-out' }}
                     >
                       {item.label}
                     </Link>
-                    {/* Click-affordance line — same idea as Misc/Play: the
-                        INDEX label drops down on hover, but a thin line
-                        stays at the original position so the user can still
-                        click through without chasing the dropped label. */}
-                    <AnimatePresence>
-                      {indexHover && (
-                        <motion.div
-                          initial={{ opacity: 0, scaleY: 0 }}
-                          animate={{ opacity: 0.55, scaleY: 1 }}
-                          exit={{ opacity: 0, scaleY: 0 }}
-                          transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-                          style={{
-                            position: 'absolute',
-                            top: 2,
-                            left: '50%',
-                            marginLeft: -1,
-                            width: 2,
-                            height: 12,
-                            borderRadius: 1,
-                            background: 'currentColor',
-                            transformOrigin: 'center',
-                            zIndex: 10001,
-                            pointerEvents: 'none',
-                          }}
-                          aria-hidden="true"
-                        />
-                      )}
-                    </AnimatePresence>
-                    {indexHover && (
-                      <Link
-                        href={item.href}
-                        aria-label={item.label}
-                        style={{
-                          position: 'absolute',
-                          top: 0,
-                          left: 0,
-                          right: 0,
-                          // Tall enough to span the affordance line, the gap
-                          // beneath it AND the dropped (translateY 22px) label —
-                          // clicks used to die in the band between them.
-                          height: 44,
-                          zIndex: 10002,
-                        }}
-                      />
-                    )}
-                    {/* Invisible hover-bridge — fills the visual gap between the
-                        translated INDEX label and the dropdown so the cursor can
-                        travel down without exiting the wrapper's mouse hit-area.
-                        As a child of the wrapper, it counts as "inside" for the
-                        parent's onMouseLeave detection. */}
-                    {indexHover && (
-                      <div
-                        aria-hidden
-                        style={{
-                          position: 'absolute',
-                          top: '100%',
-                          left: 0,
-                          width: '240px',
-                          height: '60px',
-                          zIndex: 9998,
-                        }}
-                      />
-                    )}
-                    <AnimatePresence>
-                      {indexHover && (
-                        <motion.div
-                          initial={{ height: 0, opacity: 0 }}
-                          animate={{ height: 'auto', opacity: 1 }}
-                          exit={{ height: 0, opacity: 0 }}
-                          transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
-                          // Push the dropdown down past the header's bottom edge so
-                          // it doesn't overlap the glass. ~38px gap clears the header's
-                          // bottom padding + leaves a small visual breath.
-                          className="absolute top-full left-0 mt-[38px] rounded-xl min-w-[220px] overflow-hidden"
-                          style={{
-                            zIndex: 9999,
-                            // Lower fill opacity + a soft top→bottom gradient = real glass
-                            // refraction. The strong saturate(2.2) boosts whatever colors
-                            // sit behind the dropdown so the panel picks up tinted hue
-                            // rather than reading as flat white.
-                            background: dark
-                              ? 'linear-gradient(180deg, rgba(20,20,20,0.42), rgba(0,0,0,0.32))'
-                              : 'linear-gradient(180deg, rgba(255,255,255,0.42), rgba(255,255,255,0.22))',
-                            backdropFilter: 'blur(48px) saturate(2.2)',
-                            WebkitBackdropFilter: 'blur(48px) saturate(2.2)',
-                            border: `1px solid ${dark ? 'rgba(255,255,255,0.14)' : 'rgba(255,255,255,0.55)'}`,
-                            boxShadow: dark
-                              ? 'inset 0 1px 0 rgba(255,255,255,0.08), 0 12px 36px rgba(0,0,0,0.45), 0 2px 6px rgba(0,0,0,0.18)'
-                              : 'inset 0 1px 0 rgba(255,255,255,0.65), 0 12px 36px rgba(0,0,0,0.10), 0 2px 6px rgba(0,0,0,0.04)',
-                            transformOrigin: 'top left',
-                          }}
-                        >
-                          <div className="py-2 px-1">
-                            {(() => {
-                              // No buckets, no switch: the dropdown is a CURATED
-                              // list — these six names, this order. Matching
-                              // against the fetched projects is loose (case and
-                              // punctuation ignored) so admin spellings like
-                              // "XUOXE" or "Tiffany & Co." still land; a name
-                              // with no matching project is skipped until the
-                              // data catches up.
-                              const WANTED = ['Softboys', 'Tiffany & Co', 'Heartbreak Hotel', 'Nike', 'Xuoxe', 'Vessels']
-                              const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, '')
-                              const visible = WANTED
-                                .map((name) => allProjects.find((p) => norm(p.client) === norm(name)))
-                                .filter((p): p is (typeof allProjects)[number] => !!p)
-                              if (visible.length === 0) {
-                                return (
-                                  <div className="px-3 py-3 text-center">
-                                    <p className="text-[8px] uppercase tracking-[0.15em] font-bold" style={{ opacity: 0.35, color: dark ? '#fff' : '#000' }}>
-                                      Coming soon
-                                    </p>
-                                  </div>
-                                )
-                              }
-                              return visible.map((p, i) => (
-                                <motion.button
-                                  key={p.slug}
-                                  initial={{ opacity: 0, x: -8 }}
-                                  animate={{ opacity: 1, x: 0 }}
-                                  transition={{ duration: 0.25, delay: 0.08 + i * 0.04, ease: [0.16, 1, 0.3, 1] }}
-                                  onClick={() => { setIndexHover(false); router.push(projectHref(p, allProjects)) }}
-                                  className="w-full text-left px-3 py-1.5 rounded-lg text-[11px] font-bold uppercase tracking-[0.02em]"
-                                  style={{
-                                    color: dark ? '#fff' : '#000',
-                                    transformOrigin: 'left center',
-                                    transition: 'transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.18s ease-out, color 0.18s ease-out',
-                                  }}
-                                  onMouseEnter={(e) => {
-                                    const color = hoverColors[i % hoverColors.length]
-                                    e.currentTarget.style.background = color
-                                    e.currentTarget.style.color = '#ffffff'
-                                    e.currentTarget.style.transform = 'scale(1.04)'
-                                  }}
-                                  onMouseLeave={(e) => {
-                                    e.currentTarget.style.background = 'transparent'
-                                    e.currentTarget.style.color = dark ? '#fff' : '#000'
-                                    e.currentTarget.style.transform = 'scale(1)'
-                                  }}
-                                >
-                                  {p.client}
-                                  <span className="text-[8px] font-normal ml-2" style={{ opacity: 0.4 }}>{p.year}</span>
-                                </motion.button>
-                              ))
-                            })()}
-                            <div className="mt-1 px-3 pt-1.5 pb-1" style={{ borderTop: `1px solid ${dark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.04)'}` }}>
-                              <motion.div
-                                initial={{ opacity: 0 }}
-                                animate={{ opacity: 1 }}
-                                transition={{ delay: 0.2 }}
-                              >
-                                {/* A BUTTON on sight, not a whisper of a link:
-                                    bordered pill in the panel's own visual
-                                    language, leading to the full index. */}
-                                <Link
-                                  href="/indexx"
-                                  onClick={() => setIndexHover(false)}
-                                  className="inline-flex items-center text-[8px] uppercase tracking-[0.14em] font-bold px-2.5 py-1 rounded-full hover:opacity-90 hover:scale-105 origin-left"
-                                  style={{
-                                    opacity: 0.55,
-                                    border: `1px solid ${dark ? 'rgba(255,255,255,0.18)' : 'rgba(0,0,0,0.14)'}`,
-                                    background: dark ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.02)',
-                                    transition: 'transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.18s ease-out',
-                                  }}
-                                >
-                                  See more →
-                                </Link>
-                              </motion.div>
-                            </div>
-                          </div>
-                        </motion.div>
-                      )}
-                    </AnimatePresence>
                   </div>
                 ) : item.description ? (
                   // Items with a description (Misc, Play) get the same
