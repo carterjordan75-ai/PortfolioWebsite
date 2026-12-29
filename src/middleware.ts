@@ -11,8 +11,8 @@ const SITE_PASSCODE = process.env.SITE_PASSCODE || 'changeme'
  * user-agent classifies as a PHONE (`device.type === 'mobile'`) are
  * rewritten to /mobile-lock — a static "please view on a desktop screen"
  * page. Tablets (iPads report as desktop Safari anyway) and desktops pass
- * straight through. Runs BEFORE the passcode gate so phones see the lock,
- * not the gate. Remove the block below when the mobile experience ships.
+ * straight through. Phones without the passcode are sent to the gate
+ * first; phones that are already in see the lock. Remove the block below when the mobile experience ships.
  *
  * Passcode gate: anyone else visiting is redirected to /gate unless they
  * have a valid cookie, set by /api/gate after a successful passcode
@@ -60,6 +60,12 @@ export function middleware(request: NextRequest) {
       : NextResponse.redirect(new URL('/', request.url))
   }
   if (isPhone && !pathname.startsWith('/api')) {
+    // A phone without the passcode sees the landing gate (name, bio,
+    // passcode) like a desktop does; the lock is only for phones that are
+    // already in, since the rest of the site isn't built for phones yet.
+    if (request.cookies.get(COOKIE_NAME)?.value !== SITE_PASSCODE) {
+      return NextResponse.redirect(new URL('/gate', request.url))
+    }
     // Rewrite (not redirect) so the visitor keeps the URL they opened —
     // if they reopen it on a desktop later, it just works.
     return NextResponse.rewrite(new URL('/mobile-lock', request.url))
