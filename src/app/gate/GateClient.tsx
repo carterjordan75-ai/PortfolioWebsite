@@ -65,24 +65,27 @@ export default function GateClient({ bio }: { bio: GateBio }) {
         style={{ background: 'radial-gradient(circle at center, rgba(0,0,0,0.15) 0%, rgba(0,0,0,0.55) 100%)' }}
       />
 
-      {/* Top: name, set like the info popup, with the XOXO mark under it. */}
+      {/* Top: the XOXO mark, with the name under it, smaller and lighter. */}
       <header className="relative w-full flex flex-col items-center text-center pt-14 md:pt-16">
-        <h1 className="leading-[1] whitespace-nowrap" style={{ textShadow: '0 2px 14px rgba(0,0,0,0.45)' }}>
-          <span className="font-light text-[clamp(1.6rem,5vw,3.4rem)] tracking-[-0.01em]">(</span>
-          <span className="font-black text-[clamp(1.8rem,5.6vw,3.8rem)] tracking-[-0.02em] uppercase">Jordan</span>
-          <span className="font-extralight text-[clamp(1.1rem,3.2vw,2.2rem)] tracking-[0.1em] uppercase" style={{ color: 'rgba(255,255,255,0.6)' }}>&apos;</span>
-          <span className="font-black text-[clamp(1.8rem,5.6vw,3.8rem)] tracking-[-0.02em] uppercase">Carter</span>
-          <span className="font-light text-[clamp(1.6rem,5vw,3.4rem)] tracking-[-0.01em]">)</span>
-        </h1>
         <div
-          className="block mt-[clamp(2.5rem,7vh,4.5rem)]"
-          style={{ width: 'clamp(7rem, 13vw, 10rem)' }}
+          className="block"
+          style={{ width: 'clamp(8rem, 15vw, 11rem)' }}
           draggable={false}
           onDragStart={(e) => e.preventDefault()}
         >
           {/* Animated once, then held. White ink over the dark video. */}
           <XoxoBrandLoader ink="#ffffff" />
         </div>
+        <h1
+          className="mt-6 leading-[1] whitespace-nowrap uppercase font-medium tracking-[0.04em] text-[clamp(1.05rem,2.2vw,1.5rem)]"
+          style={{ textShadow: '0 1px 10px rgba(0,0,0,0.45)' }}
+        >
+          <span className="font-light" style={{ color: 'rgba(255,255,255,0.6)' }}>(</span>
+          Jordan
+          <span className="font-light" style={{ color: 'rgba(255,255,255,0.6)' }}>&apos;</span>
+          Carter
+          <span className="font-light" style={{ color: 'rgba(255,255,255,0.6)' }}>)</span>
+        </h1>
       </header>
 
       {/* Middle: the bio, same words as the info popup (admin → info). */}
