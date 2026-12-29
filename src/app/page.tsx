@@ -199,8 +199,8 @@ export default function Home() {
   // local test data while the fetch is in flight — the viewport stays black
   // until the admin list resolves.
   const [homeVideos, setHomeVideos] = useState<HomeVideo[]>([])
-  // The minimal study (/home-minimal) runs this same page: no number rail,
-  // and the brand sits at the bottom centre instead of the corner.
+  // The minimal study (/home-minimal) runs this same page, without the
+  // number rail, scroll cue or tagline.
   const minimal = usePathname() === '/home-minimal'
   const [loading, setLoading] = useState(true)
   const [showEmail, setShowEmail] = useState(false)
@@ -485,9 +485,7 @@ export default function Home() {
 
             {/* Bottom-right: title, its line, then year */}
             {(v.title || v.label || v.blurb || v.year) && (
-              <div className={minimal
-                ? 'absolute bottom-[5.5rem] left-1/2 -translate-x-1/2 z-10 pointer-events-none flex flex-col items-center text-center'
-                : 'absolute bottom-8 right-6 z-10 pointer-events-none flex flex-col items-end'}>
+              <div className="absolute bottom-8 right-6 z-10 pointer-events-none flex flex-col items-end">
                 {(v.title || v.label) && (
                   <h2
                     className="text-xl md:text-3xl font-black uppercase leading-[0.95] tracking-tight text-white"
@@ -504,7 +502,7 @@ export default function Home() {
                     frame. */}
                 {v.blurb && (
                   <p
-                    className={`text-[11px] md:text-sm leading-snug text-white/85 mt-1.5 ${minimal ? 'text-center' : 'text-right'} max-w-[15rem] md:max-w-xs text-balance`}
+                    className={`text-[11px] md:text-sm leading-snug text-white/85 mt-1.5 text-right max-w-[15rem] md:max-w-xs text-balance`}
                     style={{ textShadow: '0 1px 6px rgba(0,0,0,0.6)' }}
                   >
                     {v.blurb}
