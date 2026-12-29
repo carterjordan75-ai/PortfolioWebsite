@@ -559,7 +559,7 @@ export default function Home() {
                   // on the node removes the question, and matches how the
                   // index dropdown's segments already do their hover.
                   onMouseEnter={(e) => { e.currentTarget.style.opacity = '1' }}
-                  onMouseLeave={(e) => { e.currentTarget.style.opacity = '0.55' }}
+                  onMouseLeave={(e) => { e.currentTarget.style.opacity = minimal ? '1' : '0.55' }}
                   className="relative inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-[9px] uppercase tracking-[0.16em] font-bold text-white hover:scale-105 active:scale-95"
                   style={{
                     border: '1px solid rgba(255,255,255,0.35)',
@@ -567,7 +567,9 @@ export default function Home() {
                     backdropFilter: 'blur(10px)',
                     WebkitBackdropFilter: 'blur(10px)',
                     textShadow: '0 1px 6px rgba(0,0,0,0.6)',
-                    opacity: 0.55,
+                    // Minimal study: full white text at rest; the glow
+                    // inside does the inviting instead.
+                    opacity: minimal ? 1 : 0.55,
                     transition: 'opacity 0.18s ease-out, transform 0.32s cubic-bezier(0.34, 1.56, 0.64, 1)',
                   }}
                 >
@@ -582,12 +584,6 @@ export default function Home() {
                   )}
                   <span className="relative">View project</span> <span aria-hidden="true" className="relative">→</span>
                 </Link>
-                {/* Minimal study: the year sits under the button. */}
-                {minimal && v.year && (
-                  <p className="mt-2 mr-1 text-[10px] md:text-xs uppercase tracking-[0.22em] text-white/90 pointer-events-none">
-                    {v.year}
-                  </p>
-                )}
               </div>
             )}
 
