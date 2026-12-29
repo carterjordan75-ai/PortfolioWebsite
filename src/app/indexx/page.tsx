@@ -24,6 +24,9 @@ import { hoverColors } from '@/lib/indexPalette'
 type PreviewMedia = { path?: string; hidden?: boolean }
 type IndexProject = typeof projects[0] & { media?: PreviewMedia[]; indexPreview?: string }
 
+/** indexPreview value meaning "don't show this project's media here". */
+const NO_PREVIEW = 'none'
+
 const isPlaceholder = (u?: string) => !u || u.startsWith('/placeholder')
 const isVideo = (u: string) => /\.(mp4|webm|mov|m4v)(\?|$)/i.test(u)
 
@@ -41,6 +44,8 @@ const rowName = (p: { title: string; client: string }) => p.client?.trim() || na
  *  else its thumbnail, else the first visible item on its page. Archive
  *  projects with only placeholders get null and show their caption alone. */
 function previewOf(p: IndexProject): string | null {
+  // Turned off in the media panel ("No preview"): show the stand-in card.
+  if (p.indexPreview === NO_PREVIEW) return null
   // Chosen in the project's media panel ("Index" on a row) — wins.
   if (p.indexPreview) return p.indexPreview
   if (!isPlaceholder(p.heroMedia)) return p.heroMedia
@@ -55,7 +60,12 @@ function previewOf(p: IndexProject): string | null {
  * year). It holds the last row hovered rather than going blank between
  * rows, so moving down the list reads as flicking through the work.
  */
-function IndexPreview({ project, fg60 }: { project: IndexProject | null; fg60: string }) {
+function IndexPreview({ project, fg60, card }: {
+  project: IndexProject | null
+  fg60: string
+  /** Fill and ink for the stand-in shown when there's no preview. */
+  card: { bg: string; ink: string }
+}) {
   const src = project ? previewOf(project) : null
   return (
     // A square, as big as fits both the column and the screen height
@@ -90,6 +100,29 @@ function IndexPreview({ project, fg60 }: { project: IndexProject | null; fg60: s
               )}
             </motion.div>
           )}
+          {/* Stand-in for projects whose preview is switched off (or that
+              have nothing to show): a flat square in the row's colour with
+              the wordmark's X, so the left half never goes blank. */}
+          {project && !src && (
+            <motion.div
+              key={`card-${project.slug}`}
+              style={{ gridArea: '1 / 1', background: card.bg, color: card.ink }}
+              className="flex items-center justify-center"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.18, ease: 'easeOut' }}
+            >
+              <motion.div
+                initial={{ rotate: -45, scale: 0.85 }}
+                animate={{ rotate: 0, scale: 1 }}
+                transition={{ type: 'spring', stiffness: 260, damping: 18 }}
+                style={{ width: '22%' }}
+              >
+                <MarkX size="100%" />
+              </motion.div>
+            </motion.div>
+          )}
         </AnimatePresence>
       </div>
       <div className="pt-4 min-h-[76px] text-[13px] leading-[1.35] uppercase tracking-[0.02em] font-black">
@@ -121,7 +154,7 @@ function FilterIcon({ size = 20 }: { size?: number }) {
 }
 
 /** The logo's X — the rounded cross from the wordmark. */
-function MarkX({ size = 18 }: { size?: number }) {
+function MarkX({ size = 18 }: { size?: number | string }) {
   return (
     <svg width={size} height={size} viewBox="-235 -235 470 470" aria-hidden>
       <path d="M101,61L140,61A61,61,0,0,0,140,-61L101,-61A40,40,0,0,1,61,-101L61,-140A61,61,0,0,0,-61,-140L-61,-101A40,40,0,0,1,-101,-61L-140,-61A61,61,0,0,0,-140,61L-101,61A40,40,0,0,1,-61,101L-61,140A61,61,0,0,0,61,140L61,101A40,40,0,0,1,101,61Z" transform="rotate(45)" fill="currentColor" />
@@ -335,6 +368,15 @@ function ArchivePageInner() {
       || null
   }, [allProjects, activeSlug])
 
+  // The stand-in card takes the hovered row's colour (featured rows), or a
+  // quiet grey for archive rows, which have no colour of their own.
+  const previewCard = useMemo(() => {
+    const fi = activeProject ? featured.findIndex(p => p.slug === activeProject.slug) : -1
+    return fi >= 0
+      ? { bg: hoverColors[fi % hoverColors.length], ink: '#ffffff' }
+      : { bg: dark ? '#161616' : '#efefef', ink: dark ? 'rgba(255,255,255,0.85)' : 'rgba(0,0,0,0.85)' }
+  }, [activeProject, featured, dark])
+
   const bg = dark ? '#000000' : '#ffffff'
 
   // In Gen view there's no real "client" — these are personal/generative
@@ -393,7 +435,7 @@ function ArchivePageInner() {
           {/* Left half: sticky preview of the hovered row (desktop only). */}
           <aside className="hidden md:block">
             <div className="sticky top-24 h-[calc(100vh-6rem)] flex items-center justify-center pb-6">
-              <IndexPreview project={activeProject} fg60={fg60} />
+              <IndexPreview project={activeProject} fg60={fg60} card={previewCard} />
             </div>
           </aside>
 

@@ -213,7 +213,7 @@ export default function ProjectMediaPanel({ slug, client, open, onClose, media, 
         body: JSON.stringify({ action: 'update', slug, project: { slug, indexPreview: path } }),
       })
       if (!res.ok) throw new Error(`HTTP ${res.status}`)
-      setStatus(path ? '✓ Index preview set' : '✓ Index preview back to automatic')
+      setStatus(path === 'none' ? '✓ Index preview off' : path ? '✓ Index preview set' : '✓ Index preview back to automatic')
       setTimeout(() => setStatus(null), 1600)
     } catch (err) {
       setIndexPreview(prev)
@@ -573,6 +573,21 @@ export default function ProjectMediaPanel({ slug, client, open, onClose, media, 
                 </p>
               </div>
               <div className="flex items-center gap-2">
+                {/* Index preview off: the index page shows a coloured
+                    stand-in card for this project instead of its media. */}
+                <button
+                  onClick={() => saveIndexPreview(indexPreview === 'none' ? '' : 'none')}
+                  className={`px-2.5 py-1 rounded-full text-[7px] uppercase tracking-[0.1em] font-bold border transition-all ${
+                    indexPreview === 'none'
+                      ? 'bg-white text-black border-white'
+                      : 'text-white/70 border-white/20 hover:bg-white/10 hover:text-white'
+                  }`}
+                  title={indexPreview === 'none'
+                    ? 'The index shows a stand-in card for this project. Click to show its media again.'
+                    : "Don't show this project's media in the index preview — show a stand-in card instead"}
+                >
+                  {indexPreview === 'none' ? '● No index preview' : '○ No index preview'}
+                </button>
                 {/* Select / deselect all, always reachable. Deselect used to
                     be an 8px lowercase "clear" wedged inside the selection
                     toolbar, which is the wrong place for it — the moment you
