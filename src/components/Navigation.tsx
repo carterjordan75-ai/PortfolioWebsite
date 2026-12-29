@@ -156,21 +156,22 @@ export default function Navigation() {
           className="fixed top-0 inset-x-0 px-5 md:px-8 pt-5 grid grid-cols-[1fr_auto_1fr] items-start text-white pointer-events-none"
           style={{ zIndex: 10000, textShadow: '0 1px 10px rgba(0,0,0,0.3)' }}
         >
-          <nav className="flex gap-5 text-[11px] uppercase tracking-[0.06em] pointer-events-auto" style={{ fontFamily: MONO }}>
-            <Link href="/indexx" className="hover:opacity-60 transition-opacity">Index</Link>
-            <Link href="/misc" className="hover:opacity-60 transition-opacity">Misc</Link>
-          </nav>
+          {/* Left: Info, opening the usual info popup. */}
+          <div className="flex text-[11px] uppercase tracking-[0.06em] pointer-events-auto" style={{ fontFamily: MONO }}>
+            <button onClick={(e) => { e.stopPropagation(); openInfo() }} className="uppercase hover:opacity-60 transition-opacity" aria-label="About">
+              Info
+            </button>
+          </div>
           <Link href="/home-minimal" className="pointer-events-auto hover:opacity-80 transition-opacity" aria-label="XOXO, home">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={XOXO_LOGO_URL} alt="XOXO" className="block w-[92px] md:w-[108px]"
               style={{ filter: 'invert(1) drop-shadow(0 1px 8px rgba(0,0,0,0.25))' }} />
           </Link>
-          <div className="justify-self-end flex items-center gap-5 text-[11px] uppercase tracking-[0.06em] pointer-events-auto" style={{ fontFamily: MONO }}>
-            <MelbourneClock />
-            <button onClick={(e) => { e.stopPropagation(); openInfo() }} className="uppercase hover:opacity-60 transition-opacity" aria-label="About">
-              Info
-            </button>
-          </div>
+          {/* Right: Index and Misc, with the site's hover drop. */}
+          <nav className="justify-self-end flex gap-6 text-[11px] uppercase tracking-[0.06em] pointer-events-auto" style={{ fontFamily: MONO }}>
+            <DropLink href="/indexx" label="Index" />
+            <DropLink href="/misc" label="Misc" />
+          </nav>
         </header>
       ) : (
       <motion.header
@@ -730,16 +731,42 @@ export default function Navigation() {
   )
 }
 
-/** Melbourne time for the minimal home header, ticking each 15s. */
-function MelbourneClock() {
-  const [t, setT] = useState('')
-  useEffect(() => {
-    const fmt = () => new Date().toLocaleTimeString('en-AU', {
-      timeZone: 'Australia/Melbourne', hour: '2-digit', minute: '2-digit', hour12: false,
-    })
-    setT(fmt())
-    const id = setInterval(() => setT(fmt()), 15000)
-    return () => clearInterval(id)
-  }, [])
-  return <span className="hidden md:inline">Melbourne {t}</span>
+/**
+ * Nav link with the header's hover drop: the label slides down and grows
+ * a touch, and a short line marks where it was. A click target spans the
+ * whole band so the link still lands wherever the cursor is.
+ */
+function DropLink({ href, label }: { href: string; label: string }) {
+  const [hover, setHover] = useState(false)
+  return (
+    <div className="relative" onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}>
+      <Link
+        href={href}
+        className="inline-block"
+        style={{
+          position: 'relative',
+          transition: 'transform 0.32s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.22s ease-out',
+          transform: hover ? 'translateY(18px) scale(1.1)' : 'translateY(0) scale(1)',
+          opacity: hover ? 0.9 : 1,
+        }}
+      >
+        {label}
+      </Link>
+      <AnimatePresence>
+        {hover && (
+          <motion.div
+            initial={{ opacity: 0, scaleY: 0 }}
+            animate={{ opacity: 0.6, scaleY: 1 }}
+            exit={{ opacity: 0, scaleY: 0 }}
+            transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+            style={{ position: 'absolute', top: 1, left: '50%', marginLeft: -1, width: 2, height: 10, borderRadius: 1, background: 'currentColor', pointerEvents: 'none' }}
+            aria-hidden="true"
+          />
+        )}
+      </AnimatePresence>
+      {hover && (
+        <Link href={href} aria-label={label} style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 36 }} />
+      )}
+    </div>
+  )
 }

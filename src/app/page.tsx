@@ -3,6 +3,7 @@
 import { MailIcon, InstagramIcon, CopyrightIcon } from '@/components/FooterIcons'
 import { useState, useEffect, useRef, useMemo } from 'react'
 import Link from 'next/link'
+import { usePathname } from 'next/navigation'
 import PageTransition from '@/components/PageTransition'
 import EmailPopup from '@/components/EmailPopup'
 import AdminPortal from '@/components/AdminPortal'
@@ -198,6 +199,9 @@ export default function Home() {
   // local test data while the fetch is in flight — the viewport stays black
   // until the admin list resolves.
   const [homeVideos, setHomeVideos] = useState<HomeVideo[]>([])
+  // The minimal study (/home-minimal) runs this same page: no number rail,
+  // and the brand sits at the bottom centre instead of the corner.
+  const minimal = usePathname() === '/home-minimal'
   const [loading, setLoading] = useState(true)
   const [showEmail, setShowEmail] = useState(false)
   const [showAdmin, setShowAdmin] = useState(false)
@@ -481,7 +485,9 @@ export default function Home() {
 
             {/* Bottom-right: title, its line, then year */}
             {(v.title || v.label || v.blurb || v.year) && (
-              <div className="absolute bottom-8 right-6 z-10 pointer-events-none flex flex-col items-end">
+              <div className={minimal
+                ? 'absolute bottom-[5.5rem] left-1/2 -translate-x-1/2 z-10 pointer-events-none flex flex-col items-center text-center'
+                : 'absolute bottom-8 right-6 z-10 pointer-events-none flex flex-col items-end'}>
                 {(v.title || v.label) && (
                   <h2
                     className="text-xl md:text-3xl font-black uppercase leading-[0.95] tracking-tight text-white"
@@ -498,7 +504,7 @@ export default function Home() {
                     frame. */}
                 {v.blurb && (
                   <p
-                    className="text-[11px] md:text-sm leading-snug text-white/85 mt-1.5 text-right max-w-[15rem] md:max-w-xs text-balance"
+                    className={`text-[11px] md:text-sm leading-snug text-white/85 mt-1.5 ${minimal ? 'text-center' : 'text-right'} max-w-[15rem] md:max-w-xs text-balance`}
                     style={{ textShadow: '0 1px 6px rgba(0,0,0,0.6)' }}
                   >
                     {v.blurb}
@@ -559,7 +565,7 @@ export default function Home() {
 
             {/* Scroll cue on the very first render only (middle copy's
                 first section), fades once the user advances. */}
-            {i === N && N > 1 && (
+            {!minimal && i === N && N > 1 && (
               <div
                 className="absolute left-1/2 -translate-x-1/2 z-10 pointer-events-none flex flex-col items-center gap-2"
                 style={{
@@ -581,7 +587,7 @@ export default function Home() {
 
       {/* Left-rail scroll-reactive video number (01..N). Fixed overlay,
           sibling of the scroll container so it never scrolls away. */}
-      <ScrollNumberRail containerRef={scrollContainerRef} count={N} />
+      {!minimal && <ScrollNumberRail containerRef={scrollContainerRef} count={N} />}
 
       {/* Floating action overlay — bottom-center pill with the actions that
           used to live in the footer section. Always visible on top of every
@@ -618,7 +624,7 @@ export default function Home() {
       </div>
 
       {/* Tagline shown on the first video in the playlist (any copy). */}
-      {playlistIdx === 0 && (
+      {!minimal && playlistIdx === 0 && (
         <FooterBlurb
           pageId="work"
           className="hidden md:block fixed bottom-20 left-1/2 -translate-x-1/2 z-20 text-[8px] leading-[1.5] tracking-[0.08em] uppercase max-w-md text-center pointer-events-none"
