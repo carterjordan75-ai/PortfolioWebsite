@@ -108,12 +108,12 @@ export default function GateClient({ bio }: { bio: GateBio }) {
           the same shapes as the footer buttons across the site. */}
       <form
         onSubmit={handleSubmit}
-        className="relative w-full max-w-sm flex flex-col items-center text-center pb-10 md:pb-12"
+        className="relative w-full max-w-[17rem] flex flex-col items-center text-center pb-10 md:pb-12"
       >
         <p className="text-[10px] tracking-[0.15em] uppercase mb-3" style={{ color: 'rgba(255,255,255,0.55)' }}>
           [currently under construction]
         </p>
-        <div className="w-full flex items-center gap-3">
+        <div className="w-full flex items-center gap-2">
           <input
             type="password"
             value={passcode}
@@ -121,7 +121,7 @@ export default function GateClient({ bio }: { bio: GateBio }) {
             placeholder="Passcode"
             aria-label="Passcode"
             autoFocus
-            className="flex-1 min-w-0 h-14 text-center text-[13px] uppercase tracking-[0.2em] font-black px-5 rounded-full outline-none placeholder:text-white/40 focus:bg-white/10"
+            className="flex-1 min-w-0 h-10 text-center text-[11px] uppercase tracking-[0.2em] font-black px-4 rounded-full outline-none placeholder:text-white/40 focus:bg-white/10"
             style={{
               background: 'transparent',
               border: `1.5px solid ${error ? '#ff6666' : 'rgba(255,255,255,0.7)'}`,
@@ -134,11 +134,11 @@ export default function GateClient({ bio }: { bio: GateBio }) {
             disabled={submitting || !passcode}
             aria-label="Enter"
             title="Enter"
-            className="shrink-0 w-14 h-14 rounded-full flex items-center justify-center transition-all hover:scale-105 disabled:opacity-35 disabled:hover:scale-100 disabled:cursor-not-allowed"
+            className="shrink-0 w-10 h-10 rounded-full flex items-center justify-center transition-all hover:scale-105 disabled:opacity-35 disabled:hover:scale-100 disabled:cursor-not-allowed"
             style={{ border: '1.5px solid rgba(255,255,255,0.7)', color: '#fff', background: passcode ? 'rgba(255,255,255,0.12)' : 'transparent' }}
           >
             {submitting ? '…' : (
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                 <path d="M4 12h15M13 6l6 6-6 6" />
               </svg>
             )}
