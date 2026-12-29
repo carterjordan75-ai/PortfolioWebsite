@@ -406,10 +406,10 @@ body.archive-dark .glass-footer {
   75% { transform: translate(2vw, -5vh) scale(0.98); }
 }
 
-/* Minimal home: a soft, organic frosted glow living inside View project.
-   Two blobs drift, turn, breathe (grow and shrink) and morph their corners
-   on unrelated loops, so they merge and split into odd living shapes
-   rather than reading as one dot going back and forth. */
+/* Minimal home: a bright, organic frosted glow living inside View project.
+   Three blobs drift, turn, breathe (grow and shrink unevenly) and morph
+   their corners on unrelated loops, so they merge and split into odd
+   living shapes rather than one dot going back and forth. */
 .vp-orb {
   position: absolute;
   top: 50%;
@@ -417,39 +417,53 @@ body.archive-dark .glass-footer {
   width: 110px;
   height: 72px;
   margin-top: -36px;
-  background: radial-gradient(ellipse at 40% 45%, rgba(255,255,255,0.78) 0%, rgba(255,255,255,0.32) 42%, rgba(255,255,255,0) 72%);
-  filter: blur(10px);
+  background: radial-gradient(ellipse at 40% 45%, rgba(255,255,255,0.95) 0%, rgba(255,255,255,0.45) 38%, rgba(255,255,255,0) 70%);
+  filter: blur(9px);
+  mix-blend-mode: screen;
   border-radius: 62% 38% 54% 46% / 48% 60% 40% 52%;
   animation:
     vp-orb-move 16s ease-in-out infinite,
-    vp-orb-morph 7s ease-in-out infinite,
-    vp-orb-breathe 5.5s ease-in-out infinite;
+    vp-orb-morph 6s ease-in-out infinite,
+    vp-orb-breathe 5s ease-in-out infinite;
 }
 .vp-orb.vp-orb-b {
-  width: 80px;
-  height: 64px;
-  margin-top: -32px;
-  background: radial-gradient(ellipse at 55% 50%, rgba(255,255,255,0.6) 0%, rgba(255,255,255,0.22) 45%, rgba(255,255,255,0) 72%);
-  animation-duration: 21s, 9.5s, 7.5s;
+  width: 84px;
+  height: 66px;
+  margin-top: -33px;
+  background: radial-gradient(ellipse at 55% 50%, rgba(255,255,255,0.85) 0%, rgba(255,255,255,0.32) 42%, rgba(255,255,255,0) 70%);
+  animation-duration: 21s, 8.5s, 7s;
   animation-direction: reverse, normal, alternate;
   animation-delay: -6s, -2s, -3s;
 }
+.vp-orb.vp-orb-c {
+  width: 56px;
+  height: 48px;
+  margin-top: -24px;
+  background: radial-gradient(ellipse at 50% 50%, rgba(255,255,255,0.9) 0%, rgba(255,255,255,0.3) 45%, rgba(255,255,255,0) 72%);
+  filter: blur(7px);
+  animation-duration: 12s, 4.5s, 3.8s;
+  animation-direction: alternate, reverse, alternate;
+  animation-delay: -9s, -1s, -2s;
+}
 @keyframes vp-orb-move {
-  0%   { transform: translate(-50%, -12%) rotate(0deg); }
-  25%  { transform: translate(35%, 14%) rotate(50deg); }
-  50%  { transform: translate(85%, -10%) rotate(110deg); }
-  75%  { transform: translate(15%, 12%) rotate(165deg); }
-  100% { transform: translate(-50%, -12%) rotate(180deg); }
+  0%   { transform: translate(-50%, -14%) rotate(0deg); }
+  20%  { transform: translate(25%, 16%) rotate(40deg); }
+  45%  { transform: translate(95%, -12%) rotate(100deg); }
+  70%  { transform: translate(40%, 14%) rotate(150deg); }
+  85%  { transform: translate(-10%, -6%) rotate(170deg); }
+  100% { transform: translate(-50%, -14%) rotate(180deg); }
 }
 @keyframes vp-orb-morph {
   0%, 100% { border-radius: 62% 38% 54% 46% / 48% 60% 40% 52%; }
-  25%      { border-radius: 30% 70% 46% 54% / 66% 34% 62% 38%; }
-  50%      { border-radius: 56% 44% 72% 28% / 38% 58% 42% 62%; }
-  75%      { border-radius: 44% 56% 34% 66% / 58% 44% 56% 44%; }
+  20%      { border-radius: 28% 72% 44% 56% / 70% 30% 64% 36%; }
+  40%      { border-radius: 58% 42% 76% 24% / 34% 62% 38% 66%; }
+  60%      { border-radius: 40% 60% 30% 70% / 60% 42% 58% 40%; }
+  80%      { border-radius: 70% 30% 58% 42% / 44% 70% 30% 56%; }
 }
 @keyframes vp-orb-breathe {
-  0%, 100% { scale: 0.75 0.85; }
-  40%      { scale: 1.3 1.1; }
-  70%      { scale: 0.95 1.35; }
+  0%, 100% { scale: 0.7 0.85; }
+  30%      { scale: 1.35 1.05; }
+  55%      { scale: 0.9 1.4; }
+  80%      { scale: 1.15 0.8; }
 }
 @media (prefers-reduced-motion: reduce) { .vp-orb { animation: none; transform: translate(30%, 0); } }

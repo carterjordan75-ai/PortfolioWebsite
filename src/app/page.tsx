@@ -540,7 +540,7 @@ export default function Home() {
             {v.projectSlug && (
               <div className={minimal
                 // Minimal study: bottom-right corner, level with the brand.
-                ? 'absolute right-6 bottom-8 z-10'
+                ? 'absolute right-6 bottom-8 z-10 flex flex-col items-end'
                 : 'absolute right-6 top-1/2 -translate-y-1/2 z-10'}>
                 <Link
                   href={`/${v.projectSlug}`}
@@ -577,10 +577,17 @@ export default function Home() {
                     <span aria-hidden className="absolute inset-0 rounded-full overflow-hidden pointer-events-none">
                       <span className="vp-orb" />
                       <span className="vp-orb vp-orb-b" />
+                      <span className="vp-orb vp-orb-c" />
                     </span>
                   )}
                   <span className="relative">View project</span> <span aria-hidden="true" className="relative">→</span>
                 </Link>
+                {/* Minimal study: the year sits under the button. */}
+                {minimal && v.year && (
+                  <p className="mt-2 mr-1 text-[10px] md:text-xs uppercase tracking-[0.22em] text-white/90 pointer-events-none">
+                    {v.year}
+                  </p>
+                )}
               </div>
             )}
 
