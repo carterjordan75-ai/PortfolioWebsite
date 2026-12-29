@@ -16,7 +16,7 @@
 /** Route segments that already mean something. A project cannot take one. */
 export const RESERVED = new Set([
   'work', 'indexx', 'misc', 'look', 'play', 'gate', 'logo', 'character', 'loaders',
-  'dailies', 'mobile-lock', 'api', '_next', 'assets', 'placeholder', 'favicon',
+  'dailies', 'mobile-lock', 'home-minimal', 'api', '_next', 'assets', 'placeholder', 'favicon',
 ])
 
 const slugify = (s: string): string =>

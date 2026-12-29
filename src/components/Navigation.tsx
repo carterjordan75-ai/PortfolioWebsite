@@ -142,11 +142,37 @@ export default function Navigation() {
   // The logo tuner is a full-screen tool behind its own password —
   // the site chrome has nothing to offer it.
   if (pathname === '/logo') return null
-  // Minimal home study draws its own header.
-  if (pathname === '/home-minimal') return null
+
+  // Minimal home study: the home page with a quiet header — no tile, a
+  // centred wordmark, mono links, and the same info popup as everywhere.
+  const isMinimalHome = pathname === '/home-minimal'
+  const MONO = "ui-monospace, 'SF Mono', 'JetBrains Mono', Menlo, monospace"
+  const openInfo = () => { setShowInfo(true); setInfoDismissable(false); setTimeout(() => setInfoDismissable(true), 300) }
 
   return (
     <>
+      {isMinimalHome ? (
+        <header
+          className="fixed top-0 inset-x-0 px-5 md:px-8 pt-5 grid grid-cols-[1fr_auto_1fr] items-start text-white pointer-events-none"
+          style={{ zIndex: 10000, textShadow: '0 1px 10px rgba(0,0,0,0.3)' }}
+        >
+          <nav className="flex gap-5 text-[11px] uppercase tracking-[0.06em] pointer-events-auto" style={{ fontFamily: MONO }}>
+            <Link href="/indexx" className="hover:opacity-60 transition-opacity">Index</Link>
+            <Link href="/misc" className="hover:opacity-60 transition-opacity">Misc</Link>
+          </nav>
+          <Link href="/home-minimal" className="pointer-events-auto hover:opacity-80 transition-opacity" aria-label="XOXO, home">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={XOXO_LOGO_URL} alt="XOXO" className="block w-[92px] md:w-[108px]"
+              style={{ filter: 'invert(1) drop-shadow(0 1px 8px rgba(0,0,0,0.25))' }} />
+          </Link>
+          <div className="justify-self-end flex items-center gap-5 text-[11px] uppercase tracking-[0.06em] pointer-events-auto" style={{ fontFamily: MONO }}>
+            <MelbourneClock />
+            <button onClick={(e) => { e.stopPropagation(); openInfo() }} className="uppercase hover:opacity-60 transition-opacity" aria-label="About">
+              Info
+            </button>
+          </div>
+        </header>
+      ) : (
       <motion.header
         animate={{
           y: headerMinimized ? '-130%' : '0%',
@@ -469,6 +495,7 @@ export default function Navigation() {
         </div>
 
       </motion.header>
+      )}
 
       {/* Floating "+" pill — appears at the TOP CENTER when the header is minimized.
           Wrapped in a flex-center row so the centering is independent of the
@@ -701,4 +728,18 @@ export default function Navigation() {
       </AnimatePresence>
     </>
   )
+}
+
+/** Melbourne time for the minimal home header, ticking each 15s. */
+function MelbourneClock() {
+  const [t, setT] = useState('')
+  useEffect(() => {
+    const fmt = () => new Date().toLocaleTimeString('en-AU', {
+      timeZone: 'Australia/Melbourne', hour: '2-digit', minute: '2-digit', hour12: false,
+    })
+    setT(fmt())
+    const id = setInterval(() => setT(fmt()), 15000)
+    return () => clearInterval(id)
+  }, [])
+  return <span className="hidden md:inline">Melbourne {t}</span>
 }
