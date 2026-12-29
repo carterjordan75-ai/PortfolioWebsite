@@ -526,7 +526,11 @@ export default function Home() {
                 same line without needing to be fixed itself (which would
                 stack all three tripled copies on top of each other). */}
             {v.projectSlug && (
-              <div className="absolute right-6 top-1/2 -translate-y-1/2 z-10">
+              <div className={minimal
+                // Minimal study: centred just above the three footer circles
+                // (fixed bottom-6, 44px tall → top edge at 68px).
+                ? 'absolute left-1/2 -translate-x-1/2 bottom-[84px] z-10'
+                : 'absolute right-6 top-1/2 -translate-y-1/2 z-10'}>
                 <Link
                   href={`/${v.projectSlug}`}
                   // Sits back like the number rail does. The rail rests at
