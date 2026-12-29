@@ -406,11 +406,24 @@ body.archive-dark .glass-footer {
   75% { transform: translate(2vw, -5vh) scale(0.98); }
 }
 
-/* Minimal home: a light segment circling the View project outline. */
-.vp-trace {
-  stroke-dasharray: 22 78;
-  animation: vp-trace 2.8s linear infinite;
-  filter: drop-shadow(0 0 3px rgba(255,255,255,0.8));
+/* Minimal home: a frosted glow orb drifting slowly inside View project. */
+.vp-orb {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 46px;
+  height: 46px;
+  margin-top: -23px;
+  border-radius: 9999px;
+  background: radial-gradient(circle, rgba(255,255,255,0.55) 0%, rgba(255,255,255,0.18) 45%, rgba(255,255,255,0) 70%);
+  filter: blur(6px);
+  animation: vp-orb 7s ease-in-out infinite;
 }
-@keyframes vp-trace { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
-@media (prefers-reduced-motion: reduce) { .vp-trace { animation: none; stroke-dasharray: none; opacity: 0.6; } }
+@keyframes vp-orb {
+  0%   { transform: translate(-30%, -12%); }
+  30%  { transform: translate(110%, 14%); }
+  55%  { transform: translate(230%, -10%); }
+  80%  { transform: translate(90%, 12%); }
+  100% { transform: translate(-30%, -12%); }
+}
+@media (prefers-reduced-motion: reduce) { .vp-orb { animation: none; transform: translate(100%, 0); } }

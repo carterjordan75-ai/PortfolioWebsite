@@ -560,16 +560,14 @@ export default function Home() {
                     transition: 'opacity 0.18s ease-out, transform 0.32s cubic-bezier(0.34, 1.56, 0.64, 1)',
                   }}
                 >
-                  {/* Minimal study: a bright segment travels round the
-                      outline so the button is found without shouting. */}
+                  {/* Minimal study: a soft frosted glow drifts slowly
+                      inside the pill, so the button is found without shouting. */}
                   {minimal && (
-                    <svg aria-hidden className="absolute inset-0 w-full h-full overflow-visible pointer-events-none">
-                      <rect x="0" y="0" width="100%" height="100%" rx="15" ry="15"
-                        pathLength={100} fill="none" stroke="#fff" strokeWidth="1.25" strokeLinecap="round"
-                        className="vp-trace" />
-                    </svg>
+                    <span aria-hidden className="absolute inset-0 rounded-full overflow-hidden pointer-events-none">
+                      <span className="vp-orb" />
+                    </span>
                   )}
-                  View project <span aria-hidden="true">→</span>
+                  <span className="relative">View project</span> <span aria-hidden="true" className="relative">→</span>
                 </Link>
               </div>
             )}
