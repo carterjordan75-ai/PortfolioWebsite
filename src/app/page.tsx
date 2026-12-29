@@ -508,7 +508,8 @@ export default function Home() {
                     {v.blurb}
                   </p>
                 )}
-                {v.year && (
+                {/* No year under the brand on the minimal study. */}
+                {!minimal && v.year && (
                   <p
                     className="text-[10px] md:text-xs uppercase tracking-[0.22em] text-white/90 mt-1"
                     style={{ textShadow: '0 1px 6px rgba(0,0,0,0.6)' }}
