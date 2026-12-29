@@ -468,6 +468,11 @@ export default function Home() {
               loop
               playsInline
               preload={liveSections.has(i) ? 'auto' : 'metadata'}
+              // The minimal header reads the frame's brightness to pick
+              // black or white ink, which needs a CORS-clean video (the
+              // Blob store sends Access-Control-Allow-Origin: *).
+              crossOrigin={minimal ? 'anonymous' : undefined}
+              data-home-video
               className="absolute inset-0 w-full h-full object-cover"
             />
 

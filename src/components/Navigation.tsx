@@ -35,6 +35,8 @@ export default function Navigation() {
   const pathname = usePathname()
   const [mobileOpen, setMobileOpen] = useState(false)
   const { dark, setDark, fg } = useDarkMode()
+  // Minimal home header: black or white ink, whichever reads over the video.
+  const headerInk = useAdaptiveInk(pathname === '/home-minimal')
   // Tooltip hover — keyed by href. Only one nav item can be hovered at a
   // time, so a single string-or-null state covers Misc + Play (and any
   // future nav item that supplies a `description`).
@@ -153,8 +155,13 @@ export default function Navigation() {
     <>
       {isMinimalHome ? (
         <header
-          className="fixed top-0 inset-x-0 px-5 md:px-8 pt-5 grid grid-cols-[1fr_auto_1fr] items-start text-white pointer-events-none"
-          style={{ zIndex: 10000, textShadow: '0 1px 10px rgba(0,0,0,0.3)' }}
+          className="fixed top-0 inset-x-0 px-5 md:px-8 pt-5 grid grid-cols-[1fr_auto_1fr] items-start pointer-events-none"
+          style={{
+            zIndex: 10000,
+            color: headerInk === 'black' ? '#000' : '#fff',
+            textShadow: headerInk === 'black' ? '0 1px 10px rgba(255,255,255,0.25)' : '0 1px 10px rgba(0,0,0,0.3)',
+            transition: 'color 0.45s ease, text-shadow 0.45s ease',
+          }}
         >
           {/* Left: Info, opening the usual info popup. */}
           <div className="flex text-[11px] uppercase tracking-[0.06em] pointer-events-auto" style={{ fontFamily: MONO }}>
@@ -163,7 +170,12 @@ export default function Navigation() {
           <Link href="/home-minimal" className="pointer-events-auto hover:opacity-80 transition-opacity" aria-label="XOXO, home">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={XOXO_LOGO_URL} alt="XOXO" className="block w-[106px] md:w-[124px]"
-              style={{ filter: 'invert(1) drop-shadow(0 1px 8px rgba(0,0,0,0.25))' }} />
+              style={{
+                filter: headerInk === 'black'
+                  ? 'drop-shadow(0 1px 8px rgba(255,255,255,0.25))'
+                  : 'invert(1) drop-shadow(0 1px 8px rgba(0,0,0,0.25))',
+                transition: 'filter 0.45s ease',
+              }} />
           </Link>
           {/* Right: Index and Misc, with the site's hover drop. */}
           <nav className="justify-self-end flex gap-6 text-[11px] uppercase tracking-[0.06em] pointer-events-auto" style={{ fontFamily: MONO }}>
@@ -771,4 +783,59 @@ function DropLink({ href, label, onClick }: { href?: string; label: string; onCl
       )}
     </div>
   )
+}
+
+/**
+ * Black or white, whichever reads best over the home video currently
+ * behind the header. A few times a second it draws the top strip of the
+ * on-screen video into a tiny canvas and averages its brightness; light
+ * footage gets black ink, dark footage white. Two thresholds (hysteresis)
+ * keep it from flickering on mid-tone frames. If a frame can't be read,
+ * it stays as it is.
+ */
+function useAdaptiveInk(enabled: boolean): 'white' | 'black' {
+  const [ink, setInk] = useState<'white' | 'black'>('white')
+  useEffect(() => {
+    if (!enabled) return
+    const canvas = document.createElement('canvas')
+    canvas.width = 64
+    canvas.height = 36
+    const ctx = canvas.getContext('2d', { willReadFrequently: true })
+    if (!ctx) return
+    let current: 'white' | 'black' = 'white'
+    const tick = () => {
+      const probeY = 40 // the header's text line
+      const vids = Array.from(document.querySelectorAll<HTMLVideoElement>('video[data-home-video]'))
+      const v = vids.find((el) => {
+        const r = el.getBoundingClientRect()
+        return r.top <= probeY && r.bottom >= probeY && el.readyState >= 2
+      })
+      if (!v || !v.videoWidth) return
+      try {
+        // Reproduce object-cover: scale the frame to fill the element,
+        // then sample only the part under the header (top ~90px).
+        const r = v.getBoundingClientRect()
+        const scale = Math.max(r.width / v.videoWidth, r.height / v.videoHeight)
+        const sw = r.width / scale
+        const sx = (v.videoWidth - sw) / 2
+        const sy = (v.videoHeight - r.height / scale) / 2 + (Math.max(0, -r.top)) / scale
+        const sh = 90 / scale
+        ctx.drawImage(v, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height)
+        const { data } = ctx.getImageData(0, 0, canvas.width, canvas.height)
+        let sum = 0
+        for (let i = 0; i < data.length; i += 4) {
+          sum += 0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2]
+        }
+        const lum = sum / (data.length / 4) / 255
+        const next = current === 'white' ? (lum > 0.62 ? 'black' : 'white') : (lum < 0.5 ? 'white' : 'black')
+        if (next !== current) { current = next; setInk(next) }
+      } catch {
+        // Tainted or not ready — keep the current ink.
+      }
+    }
+    const id = setInterval(tick, 350)
+    tick()
+    return () => clearInterval(id)
+  }, [enabled])
+  return enabled ? ink : 'white'
 }
