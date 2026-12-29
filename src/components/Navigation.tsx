@@ -160,7 +160,7 @@ export default function Navigation() {
             zIndex: 10000,
             color: headerInk === 'black' ? '#000' : '#fff',
             textShadow: headerInk === 'black' ? '0 1px 10px rgba(255,255,255,0.25)' : '0 1px 10px rgba(0,0,0,0.3)',
-            transition: 'color 0.45s ease, text-shadow 0.45s ease',
+            transition: 'color 0.12s ease-out, text-shadow 0.12s ease-out',
           }}
         >
           {/* Left: Info, opening the usual info popup. */}
@@ -174,7 +174,7 @@ export default function Navigation() {
                 filter: headerInk === 'black'
                   ? 'drop-shadow(0 1px 8px rgba(255,255,255,0.25))'
                   : 'invert(1) drop-shadow(0 1px 8px rgba(0,0,0,0.25))',
-                transition: 'filter 0.45s ease',
+                transition: 'filter 0.12s ease-out',
               }} />
           </Link>
           {/* Right: Index and Misc, with the site's hover drop. */}
@@ -833,7 +833,7 @@ function useAdaptiveInk(enabled: boolean): 'white' | 'black' {
         // Tainted or not ready — keep the current ink.
       }
     }
-    const id = setInterval(tick, 350)
+    const id = setInterval(tick, 120)
     tick()
     return () => clearInterval(id)
   }, [enabled])

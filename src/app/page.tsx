@@ -481,7 +481,7 @@ export default function Home() {
               <div className="absolute bottom-8 left-6 z-10 pointer-events-none">
                 <p
                   className="text-[10px] md:text-xs uppercase tracking-[0.22em] text-white font-bold"
-                  style={{ textShadow: '0 1px 6px rgba(0,0,0,0.6)' }}
+                  style={{ textShadow: minimal ? 'none' : '0 1px 6px rgba(0,0,0,0.6)' }}
                 >
                   {v.category}
                 </p>
@@ -494,7 +494,7 @@ export default function Home() {
                 {(v.title || v.label) && (
                   <h2
                     className={`${minimal ? 'text-base md:text-xl' : 'text-xl md:text-3xl'} font-black uppercase leading-[0.95] tracking-tight text-white`}
-                    style={{ textShadow: '0 2px 14px rgba(0,0,0,0.55)' }}
+                    style={{ textShadow: minimal ? 'none' : '0 2px 14px rgba(0,0,0,0.55)' }}
                   >
                     {v.title || v.label}
                   </h2>
