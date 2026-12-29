@@ -445,56 +445,6 @@ export default function Navigation() {
                         }}
                       />
                     )}
-                    {tipHover === item.href && (
-                      <div
-                        aria-hidden
-                        style={{
-                          position: 'absolute',
-                          top: '100%',
-                          left: tipOffset,
-                          width: 220,
-                          height: 60,
-                          zIndex: 9998,
-                        }}
-                      />
-                    )}
-                    <AnimatePresence>
-                      {tipHover === item.href && (
-                        <motion.div
-                          initial={{ height: 0, opacity: 0 }}
-                          animate={{ height: 'auto', opacity: 1 }}
-                          exit={{ height: 0, opacity: 0 }}
-                          transition={{ duration: 0.32, ease: [0.16, 1, 0.3, 1] }}
-                          // Anchored to INDEX's wrapper position via tipOffset
-                          // (measured synchronously on hover-enter). That way
-                          // the Misc/Play description box appears at the same
-                          // screen X as the INDEX dropdown, matching its
-                          // box position exactly.
-                          className="absolute top-full mt-[38px] rounded-xl overflow-hidden"
-                          style={{
-                            zIndex: 9999,
-                            left: tipOffset,
-                            width: 220,
-                            background: dark
-                              ? 'linear-gradient(180deg, rgba(20,20,20,0.42), rgba(0,0,0,0.32))'
-                              : 'linear-gradient(180deg, rgba(255,255,255,0.42), rgba(255,255,255,0.22))',
-                            backdropFilter: 'blur(48px) saturate(2.2)',
-                            WebkitBackdropFilter: 'blur(48px) saturate(2.2)',
-                            border: `1px solid ${dark ? 'rgba(255,255,255,0.14)' : 'rgba(255,255,255,0.55)'}`,
-                            boxShadow: dark
-                              ? 'inset 0 1px 0 rgba(255,255,255,0.08), 0 12px 36px rgba(0,0,0,0.45), 0 2px 6px rgba(0,0,0,0.18)'
-                              : 'inset 0 1px 0 rgba(255,255,255,0.65), 0 12px 36px rgba(0,0,0,0.10), 0 2px 6px rgba(0,0,0,0.04)',
-                          }}
-                        >
-                          <p
-                            className="px-3 py-2.5 text-[9px] leading-[1.5] tracking-[0.06em] uppercase font-bold"
-                            style={{ color: dark ? 'rgba(255,255,255,0.88)' : 'rgba(0,0,0,0.82)' }}
-                          >
-                            {item.description}
-                          </p>
-                        </motion.div>
-                      )}
-                    </AnimatePresence>
                   </div>
                 ) : (
                   <Link
