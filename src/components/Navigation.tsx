@@ -142,6 +142,8 @@ export default function Navigation() {
   // The logo tuner is a full-screen tool behind its own password —
   // the site chrome has nothing to offer it.
   if (pathname === '/logo') return null
+  // Minimal home study draws its own header.
+  if (pathname === '/home-minimal') return null
 
   return (
     <>
