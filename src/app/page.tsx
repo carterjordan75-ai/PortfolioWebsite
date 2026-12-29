@@ -476,8 +476,9 @@ export default function Home() {
               className="absolute inset-0 w-full h-full object-cover"
             />
 
-            {/* Bottom-left: category */}
-            {v.category && (
+            {/* Bottom-left: category (on the minimal study it sits under
+                the brand instead, below). */}
+            {!minimal && v.category && (
               <div className="absolute bottom-8 left-6 z-10 pointer-events-none">
                 <p
                   className="text-[10px] md:text-xs uppercase tracking-[0.22em] text-white font-bold"
@@ -490,7 +491,7 @@ export default function Home() {
 
             {/* Bottom-right: title, its line, then year */}
             {(v.title || v.label || v.blurb || v.year) && (
-              <div className="absolute bottom-8 right-6 z-10 pointer-events-none flex flex-col items-end">
+              <div className={`absolute bottom-8 z-10 pointer-events-none flex flex-col ${minimal ? 'left-6 items-start' : 'right-6 items-end'}`}>
                 {(v.title || v.label) && (
                   <h2
                     className={`${minimal ? 'text-base md:text-xl' : 'text-xl md:text-3xl'} font-black uppercase leading-[0.95] tracking-tight text-white`}
@@ -507,13 +508,18 @@ export default function Home() {
                     frame. */}
                 {v.blurb && (
                   <p
-                    className={`text-[11px] md:text-sm leading-snug text-white/85 mt-1.5 text-right max-w-[15rem] md:max-w-xs text-balance`}
+                    className={`text-[11px] md:text-sm leading-snug text-white/85 mt-1.5 ${minimal ? 'text-left' : 'text-right'} max-w-[15rem] md:max-w-xs text-balance`}
                     style={{ textShadow: '0 1px 6px rgba(0,0,0,0.6)' }}
                   >
                     {v.blurb}
                   </p>
                 )}
-                {/* No year under the brand on the minimal study. */}
+                {/* Minimal study: the medium under the brand, no year. */}
+                {minimal && v.category && (
+                  <p className="text-[10px] md:text-xs uppercase tracking-[0.22em] text-white font-bold mt-1.5">
+                    {v.category}
+                  </p>
+                )}
                 {!minimal && v.year && (
                   <p
                     className="text-[10px] md:text-xs uppercase tracking-[0.22em] text-white/90 mt-1"
@@ -533,9 +539,8 @@ export default function Home() {
                 stack all three tripled copies on top of each other). */}
             {v.projectSlug && (
               <div className={minimal
-                // Minimal study: centred just above the three footer circles
-                // (fixed bottom-6, 44px tall → top edge at 68px).
-                ? 'absolute left-1/2 -translate-x-1/2 bottom-[84px] z-10'
+                // Minimal study: bottom-right corner, level with the brand.
+                ? 'absolute right-6 bottom-8 z-10'
                 : 'absolute right-6 top-1/2 -translate-y-1/2 z-10'}>
                 <Link
                   href={`/${v.projectSlug}`}
