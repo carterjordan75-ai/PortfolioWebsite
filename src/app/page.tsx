@@ -199,9 +199,10 @@ export default function Home() {
   // local test data while the fetch is in flight — the viewport stays black
   // until the admin list resolves.
   const [homeVideos, setHomeVideos] = useState<HomeVideo[]>([])
-  // The minimal study (/home-minimal) runs this same page, without the
-  // number rail, scroll cue or tagline.
-  const minimal = usePathname() === '/home-minimal'
+  // The home page's minimal layout (adopted from the /home-minimal study):
+  // no number rail, scroll cue or tagline; brand bottom-left, View project
+  // bottom-right. The older layout is kept behind this flag for now.
+  const minimal = usePathname() === '/'
   const [loading, setLoading] = useState(true)
   const [showEmail, setShowEmail] = useState(false)
   const [showAdmin, setShowAdmin] = useState(false)

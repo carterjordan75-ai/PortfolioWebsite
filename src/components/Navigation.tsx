@@ -36,7 +36,7 @@ export default function Navigation() {
   const [mobileOpen, setMobileOpen] = useState(false)
   const { dark, setDark, fg } = useDarkMode()
   // Minimal home header: black or white ink, whichever reads over the video.
-  const headerInk = useAdaptiveInk(pathname === '/home-minimal')
+  const headerInk = useAdaptiveInk(pathname === '/')
   // Tooltip hover — keyed by href. Only one nav item can be hovered at a
   // time, so a single string-or-null state covers Misc + Play (and any
   // future nav item that supplies a `description`).
@@ -145,9 +145,9 @@ export default function Navigation() {
   // the site chrome has nothing to offer it.
   if (pathname === '/logo') return null
 
-  // Minimal home study: the home page with a quiet header — no tile, a
+  // Home page header: quiet, no tile — a
   // centred wordmark, mono links, and the same info popup as everywhere.
-  const isMinimalHome = pathname === '/home-minimal'
+  const isMinimalHome = pathname === '/'
   const MONO = "ui-monospace, 'SF Mono', 'JetBrains Mono', Menlo, monospace"
   const openInfo = () => { setShowInfo(true); setInfoDismissable(false); setTimeout(() => setInfoDismissable(true), 300) }
 
@@ -167,7 +167,7 @@ export default function Navigation() {
           <div className="flex text-[11px] uppercase tracking-[0.06em] pointer-events-auto" style={{ fontFamily: MONO }}>
             <DropLink label="Info" onClick={openInfo} />
           </div>
-          <Link href="/home-minimal" className="pointer-events-auto hover:opacity-80 transition-opacity" aria-label="XOXO, home">
+          <Link href="/" className="pointer-events-auto hover:opacity-80 transition-opacity" aria-label="XOXO, home">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={XOXO_LOGO_URL} alt="XOXO" className="block w-[106px] md:w-[124px]"
               style={{
