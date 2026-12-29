@@ -63,8 +63,8 @@ function previewOf(p: IndexProject): string | null {
 function IndexPreview({ project, fg60, card }: {
   project: IndexProject | null
   fg60: string
-  /** Fill and ink for the stand-in shown when there's no preview. */
-  card: { bg: string; ink: string }
+  /** Tint, ink and frosted backdrop video for the stand-in card. */
+  card: { bg: string; ink: string; video: string | null }
 }) {
   const src = project ? previewOf(project) : null
   return (
@@ -106,14 +106,33 @@ function IndexPreview({ project, fg60, card }: {
           {project && !src && (
             <motion.div
               key={`card-${project.slug}`}
-              style={{ gridArea: '1 / 1', background: card.bg, color: card.ink }}
-              className="flex items-center justify-center"
+              style={{ gridArea: '1 / 1', color: card.ink }}
+              className="relative flex items-center justify-center overflow-hidden"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               transition={{ duration: 0.18, ease: 'easeOut' }}
             >
+              {/* Frosted glass: another project's video, blurred past
+                  recognition and tinted with the row colour. Scaled up so
+                  the blur doesn't leave soft edges at the square's sides. */}
+              {card.video && (
+                <video
+                  key={card.video}
+                  src={card.video}
+                  muted
+                  loop
+                  autoPlay
+                  playsInline
+                  preload="auto"
+                  aria-hidden
+                  className="absolute inset-0 w-full h-full object-cover pointer-events-none"
+                  style={{ filter: 'blur(48px) saturate(1.4)', transform: 'scale(1.35)' }}
+                />
+              )}
+              <div aria-hidden className="absolute inset-0" style={{ background: card.bg, opacity: card.video ? 0.55 : 1 }} />
               <motion.div
+                className="relative"
                 initial={{ rotate: -45, scale: 0.85 }}
                 animate={{ rotate: 0, scale: 1 }}
                 transition={{ type: 'spring', stiffness: 260, damping: 18 }}
@@ -372,10 +391,19 @@ function ArchivePageInner() {
   // quiet grey for archive rows, which have no colour of their own.
   const previewCard = useMemo(() => {
     const fi = activeProject ? featured.findIndex(p => p.slug === activeProject.slug) : -1
+    // Backdrop: a video from ANOTHER project, picked from the slug so the
+    // same card always gets the same one.
+    const videos = (allProjects as IndexProject[])
+      .filter(p => p.slug !== activeProject?.slug)
+      .map(previewOf)
+      .filter((u): u is string => !!u && isVideo(u))
+    let h = 0
+    for (const c of activeProject?.slug || '') h = (h * 31 + c.charCodeAt(0)) >>> 0
+    const video = videos.length ? videos[h % videos.length] : null
     return fi >= 0
-      ? { bg: hoverColors[fi % hoverColors.length], ink: '#ffffff' }
-      : { bg: dark ? '#161616' : '#efefef', ink: dark ? 'rgba(255,255,255,0.85)' : 'rgba(0,0,0,0.85)' }
-  }, [activeProject, featured, dark])
+      ? { bg: hoverColors[fi % hoverColors.length], ink: '#ffffff', video }
+      : { bg: dark ? '#161616' : '#e8e8e8', ink: dark ? 'rgba(255,255,255,0.9)' : 'rgba(0,0,0,0.85)', video }
+  }, [activeProject, featured, allProjects, dark])
 
   const bg = dark ? '#000000' : '#ffffff'
 
