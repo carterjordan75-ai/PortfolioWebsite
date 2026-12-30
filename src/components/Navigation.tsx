@@ -38,7 +38,7 @@ export default function Navigation() {
   // Minimal home header: black or white ink, whichever reads over the video.
   const headerInk = useAdaptiveInk(pathname === '/')
   // Has the page (or a scrolling panel in it, like Misc's galleries) moved?
-  const { any: pageScrolled, win: windowScrolled } = usePageScrolled(pathname)
+  const { any: pageScrolled } = usePageScrolled(pathname)
   // Tooltip hover — keyed by href. Only one nav item can be hovered at a
   // time, so a single string-or-null state covers Misc + Play (and any
   // future nav item that supplies a `description`).
@@ -179,13 +179,7 @@ export default function Navigation() {
               anything scrolls it turns to light frosted glass and reaches a
               hair below the header with a ~4px fade, so the edge is just
               softened rather than a hard line. */}
-          {/* Not on Misc: there each gallery bar's glass reaches up through
-              the header area above its own panel, so header and bar are one
-              continuous piece of glass rather than two that meet at a seam. */}
-          {/* …except when the window itself has scrolled (down to Misc's
-              footer): the panels then ride up under the header, so it needs
-              its own glass again. */}
-          {!isMinimalHome && (!isExperiments || windowScrolled) && (
+          {!isMinimalHome && (
             <span
               aria-hidden
               className="absolute inset-x-0 top-0 pointer-events-none"

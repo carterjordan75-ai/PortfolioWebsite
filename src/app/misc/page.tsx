@@ -97,9 +97,6 @@ function MediaPanel({
   // the old missing-media workaround: the page should open as a browsable
   // wall, with the slideshow one icon-tap away.
   const [galleryView, setGalleryView] = useState(true)
-  // Gallery scrolled off its top? Its header bar then turns to the same
-  // light frosted glass as the site header.
-  const [galleryScrolled, setGalleryScrolled] = useState(false)
   // Which thumbnail (if any) is currently hovered in the gallery grid. Drives
   // a magnetic-repulsion effect on the surrounding tiles — every other tile
   // gets pushed away from the hovered one, with the push amount falling off
@@ -460,7 +457,6 @@ function MediaPanel({
       {galleryView && (
         <div
           className="absolute inset-0 z-[5] overflow-y-auto"
-          onScroll={(e) => setGalleryScrolled(e.currentTarget.scrollTop > 4)}
           style={{
             // Light mode = clean white; dark mode = near-black
             background: dark ? '#0a0a0a' : '#ffffff',
@@ -469,60 +465,6 @@ function MediaPanel({
             paddingTop: HEADER_H,
           }}
         >
-          {/* Gallery header — panel name on the left, project filter +
-              item count on the right. The filter shows the currently
-              active project tag (or "All"); clicking it opens a small
-              dropdown listing every distinct title in this panel. */}
-          <div
-            // top 0 lands just under the site header: a sticky element's
-            // offset is measured inside the scroller's padding (HEADER_H).
-            // Set like the stats row above the Index list: bracketed grey
-            // labels and the sliders button, no hairline.
-            className="sticky top-0 z-10 px-5 py-4 flex items-center justify-between"
-          >
-            {/* The bar's ground, matching the site header: solid at rest;
-                scrolled, light frosted glass with a ~4px soft bottom edge in
-                place of the hairline. It reaches up through the site header
-                area above this panel (the header is clear on Misc), so
-                header and bar are one connected piece of glass. On its own
-                layer so the mask can't clip the project dropdown. */}
-            <span
-              aria-hidden
-              className="absolute inset-x-0 bottom-0 pointer-events-none"
-              style={{
-                zIndex: -1,
-                top: -HEADER_H,
-                background: `rgba(${dark ? '10,10,10' : '255,255,255'},${galleryScrolled ? 0.5 : 1})`,
-                backdropFilter: galleryScrolled ? 'blur(18px) saturate(1.5)' : 'none',
-                WebkitBackdropFilter: galleryScrolled ? 'blur(18px) saturate(1.5)' : 'none',
-                WebkitMaskImage: galleryScrolled ? 'linear-gradient(to bottom, #000 calc(100% - 4px), transparent 100%)' : 'none',
-                maskImage: galleryScrolled ? 'linear-gradient(to bottom, #000 calc(100% - 4px), transparent 100%)' : 'none',
-                transition: 'background-color 0.25s ease-out',
-              }}
-            />
-            <span className="text-[10px] tracking-[0.15em] uppercase" style={{ color: fg60 }}>
-              [{side === 'left' ? 'generative' : 'misc'}{filter ? ` · ${filter}` : ''}]
-            </span>
-            <span className="flex items-center gap-4">
-              <span className="text-[10px] tracking-[0.15em] uppercase" style={{ color: fg60 }}>
-                [{media.length} items]
-              </span>
-              <button
-                onClick={(e) => { e.stopPropagation(); setFilterOpen(true) }}
-                onMouseDown={(e) => e.stopPropagation()}
-                className="relative -my-2 p-1 hover:opacity-70 transition-opacity"
-                style={{ color: dark ? '#ffffff' : '#000000' }}
-                aria-label="Filter by project"
-                title="Filter by project"
-              >
-                <FilterIcon />
-                {filter && (
-                  <span className="absolute top-0 right-0 w-1.5 h-1.5 rounded-full" style={{ background: dark ? '#ffffff' : '#000000' }} />
-                )}
-              </button>
-            </span>
-          </div>
-
           {/* Thumbnail grid — comfortable gap so tiles breathe. Grid-level
               onMouseLeave clears the hover index so when the cursor leaves the
               whole gallery (not just one tile) every tile returns to default. */}
@@ -880,23 +822,44 @@ function MediaPanel({
           backdrop (gallery thumbnails, video frames, anything). The pill
           itself has a backdrop blur to soften noisy content underneath. */}
       <div
-        className="absolute bottom-4 left-1/2 -translate-x-1/2 z-20 flex gap-2 items-center px-2 py-2 rounded-full"
+        // Styled as the home page's View project button: a smoky glass
+        // pill with a white hairline and the same breathing light at its rim.
+        className="absolute bottom-4 left-1/2 -translate-x-1/2 z-20 flex gap-2 items-center px-2 py-1.5 rounded-full"
         style={{
-          background: dark ? 'rgba(255,255,255,0.92)' : 'rgba(0,0,0,0.78)',
-          color: dark ? '#000000' : '#ffffff',
-          border: `1px solid ${dark ? 'rgba(0,0,0,0.08)' : 'rgba(255,255,255,0.12)'}`,
-          backdropFilter: 'blur(20px) saturate(140%)',
-          WebkitBackdropFilter: 'blur(20px) saturate(140%)',
-          boxShadow: dark
-            ? '0 4px 24px rgba(0,0,0,0.18)'
-            : '0 4px 24px rgba(0,0,0,0.45)',
+          color: '#ffffff',
+          // A shade darker than home's, so the white icons hold over a
+          // white gallery as well as over video.
+          background: 'rgba(0,0,0,0.45)',
+          border: '1px solid rgba(255,255,255,0.35)',
+          backdropFilter: 'blur(10px)',
+          WebkitBackdropFilter: 'blur(10px)',
+          textShadow: '0 1px 6px rgba(0,0,0,0.6)',
         }}
       >
+        <span aria-hidden className="vp-glow">
+          <span className="vp-glow-pool">
+            <span className="vp-orb vp-orb-l" />
+            <span className="vp-orb vp-orb-r" />
+          </span>
+        </span>
+        {/* Project filter (gallery only) — opens the Index-style panel. */}
+        {galleryView && (
+          <button
+            onClick={(e) => { e.stopPropagation(); setFilterOpen(true) }}
+            className="relative w-9 h-9 rounded-full flex items-center justify-center hover:scale-110 active:scale-95"
+            style={{ transition: 'transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1)' }}
+            aria-label={filter ? `Filter by project (${filter})` : 'Filter by project'}
+            title={filter ?? 'Filter by project'}
+          >
+            <FilterIcon size={15} />
+            {filter && <span className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-white" />}
+          </button>
+        )}
         <motion.button
           layout
           transition={{ layout: { duration: 0.42, ease: [0.34, 1.56, 0.64, 1] } }}
           onClick={(e) => { e.stopPropagation(); setGalleryView(v => !v) }}
-          className="w-9 h-9 rounded-full flex items-center justify-center hover:scale-110 active:scale-95"
+          className="relative w-9 h-9 rounded-full flex items-center justify-center hover:scale-110 active:scale-95"
           style={{
             // Icons inherit the pill's `color` — the pill is the inverse
             // of the page mode, so this stays readable regardless of what
@@ -940,7 +903,7 @@ function MediaPanel({
               exit={{ opacity: 0, scale: 0, width: 0 }}
               transition={{ duration: 0.42, ease: [0.34, 1.56, 0.64, 1] }}
               onClick={(e) => { e.stopPropagation(); setAudioOn(v => !v) }}
-              className="h-9 rounded-full flex items-center justify-center hover:scale-110 active:scale-95"
+              className="relative h-9 rounded-full flex items-center justify-center hover:scale-110 active:scale-95"
               style={{
                 overflow: 'hidden',
                 flexShrink: 0,
@@ -986,7 +949,7 @@ function MediaPanel({
           layout
           transition={{ layout: { duration: 0.42, ease: [0.34, 1.56, 0.64, 1] } }}
           onClick={onToggleExpand}
-          className="w-9 h-9 rounded-full flex items-center justify-center hover:scale-110 active:scale-95"
+          className="relative w-9 h-9 rounded-full flex items-center justify-center hover:scale-110 active:scale-95"
           style={{
             color: 'inherit',
             background: 'transparent',
