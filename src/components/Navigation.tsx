@@ -179,7 +179,10 @@ export default function Navigation() {
               anything scrolls it turns to light frosted glass and reaches a
               hair below the header with a ~4px fade, so the edge is just
               softened rather than a hard line. */}
-          {!isMinimalHome && (
+          {/* Not on Misc: there each gallery bar's glass reaches up through
+              the header area above its own panel, so header and bar are one
+              continuous piece of glass rather than two that meet at a seam. */}
+          {!isMinimalHome && !isExperiments && (
             <span
               aria-hidden
               className="absolute inset-x-0 top-0 pointer-events-none"

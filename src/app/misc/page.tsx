@@ -478,13 +478,16 @@ function MediaPanel({
           >
             {/* The bar's ground, matching the site header: solid at rest;
                 scrolled, light frosted glass with a ~4px soft bottom edge in
-                place of the hairline. On its own layer so the mask can't
-                clip the project dropdown that opens out of the bar. */}
+                place of the hairline. It reaches up through the site header
+                area above this panel (the header is clear on Misc), so
+                header and bar are one connected piece of glass. On its own
+                layer so the mask can't clip the project dropdown. */}
             <span
               aria-hidden
-              className="absolute inset-0 pointer-events-none"
+              className="absolute inset-x-0 bottom-0 pointer-events-none"
               style={{
                 zIndex: -1,
+                top: -HEADER_H,
                 background: `rgba(${dark ? '10,10,10' : '255,255,255'},${galleryScrolled ? 0.5 : 1})`,
                 backdropFilter: galleryScrolled ? 'blur(18px) saturate(1.5)' : 'none',
                 WebkitBackdropFilter: galleryScrolled ? 'blur(18px) saturate(1.5)' : 'none',
@@ -1275,7 +1278,9 @@ export default function ExperimentsPage() {
           it. See the note on the home page. */}
       <PageLoader show={loading} mode="data" />
     <PageTransition>
-      <div style={{ background: dark ? '#0a0a0a' : '#f5f5f0', color: fg, minHeight: '100vh' }}>
+      {/* White (not the cream ground) because the clear site header shows
+          this strip above a panel in slideshow view. */}
+      <div style={{ background: dark ? '#0a0a0a' : '#ffffff', color: fg, minHeight: '100vh' }}>
         {/* Top padding clears the header (66px tall) exactly, so the
             panels butt against it with no strip of page ground between. */}
         <div className="flex" style={{ height: '100vh', paddingTop: HEADER_H }}>
