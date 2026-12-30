@@ -153,35 +153,69 @@ export default function Navigation() {
 
   return (
     <>
-      {isMinimalHome ? (
+      {isWhitePage ? (
+        // One header language across the site, taken from the home page:
+        // no tile, Info on the left, the wordmark centred, mono links on
+        // the right with the hover drop. Home floats it over the video
+        // with adaptive ink; Index, Misc and project pages sit it on the
+        // page colour so lists scroll cleanly beneath it.
         <header
-          className="fixed top-0 inset-x-0 px-5 md:px-8 pt-5 grid grid-cols-[1fr_auto_1fr] items-start pointer-events-none"
-          style={{
+          className={`fixed top-0 inset-x-0 px-5 md:px-8 pt-5 grid grid-cols-[1fr_auto_1fr] items-start ${isMinimalHome ? 'pointer-events-none' : 'pb-4'}`}
+          style={isMinimalHome ? {
             zIndex: 10000,
             color: headerInk === 'black' ? '#000' : '#fff',
             textShadow: headerInk === 'black' ? '0 1px 10px rgba(255,255,255,0.25)' : '0 1px 10px rgba(0,0,0,0.3)',
             transition: 'color 0.12s ease-out, text-shadow 0.12s ease-out',
+          } : {
+            zIndex: 10000,
+            color: fg,
+            // The page's own ground, so the bar reads as part of it:
+            // Index is pure white/black, Misc white/off-black, project
+            // pages their warm off-white/off-black.
+            background: isProjectPage
+              ? (dark ? '#0a0a0a' : '#f5f5f0')
+              : dark ? (isExperiments ? '#0a0a0a' : '#000') : '#fff',
+            transition: 'background-color 0.2s ease-out, color 0.2s ease-out',
           }}
         >
-          {/* Left: Info, opening the usual info popup. */}
-          <div className="flex text-[11px] uppercase tracking-[0.06em] pointer-events-auto" style={{ fontFamily: MONO }}>
+          {/* Left: Info, opening the usual info popup; off home, the
+              light/dark switch sits beside it as a word, not a disc. */}
+          <div className="flex gap-6 text-[11px] uppercase tracking-[0.06em] pointer-events-auto" style={{ fontFamily: MONO }}>
             <DropLink label="Info" onClick={openInfo} />
+            {!isMinimalHome && (
+              <DropLink label={dark ? 'Light' : 'Dark'} onClick={() => setDark(!dark)} dim />
+            )}
           </div>
           <Link href="/" className="pointer-events-auto hover:opacity-80 transition-opacity" aria-label="XOXO, home">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={XOXO_LOGO_URL} alt="XOXO" className="block w-[106px] md:w-[124px]"
               style={{
-                filter: headerInk === 'black'
-                  ? 'drop-shadow(0 1px 8px rgba(255,255,255,0.25))'
-                  : 'invert(1) drop-shadow(0 1px 8px rgba(0,0,0,0.25))',
+                filter: isMinimalHome
+                  ? (headerInk === 'black'
+                    ? 'drop-shadow(0 1px 8px rgba(255,255,255,0.25))'
+                    : 'invert(1) drop-shadow(0 1px 8px rgba(0,0,0,0.25))')
+                  : (dark ? 'invert(1)' : 'none'),
                 transition: 'filter 0.12s ease-out',
               }} />
           </Link>
-          {/* Right: Index and Misc, with the site's hover drop. */}
-          <nav className="justify-self-end flex gap-6 text-[11px] uppercase tracking-[0.06em] pointer-events-auto" style={{ fontFamily: MONO }}>
-            <DropLink href="/indexx" label="Index" />
-            <DropLink href="/misc" label="Misc" />
+          {/* Right: Index and Misc, with the site's hover drop. Off home,
+              the page you're on reads solid and the other one dimmed. */}
+          <nav className="justify-self-end hidden md:flex gap-6 text-[11px] uppercase tracking-[0.06em] pointer-events-auto" style={{ fontFamily: MONO }}>
+            <DropLink href="/indexx" label="Index" dim={!isMinimalHome && !isArchive} />
+            <DropLink href="/misc" label="Misc" dim={!isMinimalHome && !isExperiments} />
           </nav>
+          {/* Phones / narrow windows: the same links behind a menu. */}
+          <button
+            className="justify-self-end flex md:hidden relative pointer-events-auto pt-1"
+            onClick={() => setMobileOpen(!mobileOpen)}
+            aria-label="Toggle menu"
+          >
+            <div className="flex flex-col gap-1.5">
+              <motion.span animate={mobileOpen ? { rotate: 45, y: 6 } : { rotate: 0, y: 0 }} className="block w-5 h-[1.5px] bg-current" />
+              <motion.span animate={mobileOpen ? { opacity: 0 } : { opacity: 1 }} className="block w-5 h-[1.5px] bg-current" />
+              <motion.span animate={mobileOpen ? { rotate: -45, y: -6 } : { rotate: 0, y: 0 }} className="block w-5 h-[1.5px] bg-current" />
+            </div>
+          </button>
         </header>
       ) : (
       <motion.header
@@ -746,7 +780,7 @@ export default function Navigation() {
  * a touch, and a short line marks where it was. A click target spans the
  * whole band so the link still lands wherever the cursor is.
  */
-function DropLink({ href, label, onClick }: { href?: string; label: string; onClick?: () => void }) {
+function DropLink({ href, label, onClick, dim }: { href?: string; label: string; onClick?: () => void; dim?: boolean }) {
   const [hover, setHover] = useState(false)
   return (
     <div className="relative" onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}>
@@ -756,7 +790,7 @@ function DropLink({ href, label, onClick }: { href?: string; label: string; onCl
           position: 'relative',
           transition: 'transform 0.32s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.22s ease-out',
           transform: hover ? 'translateY(18px) scale(1.1)' : 'translateY(0) scale(1)',
-          opacity: hover ? 0.9 : 1,
+          opacity: hover ? 0.9 : dim ? 0.45 : 1,
         }}
       >
         {label}

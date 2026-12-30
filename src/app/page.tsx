@@ -577,10 +577,9 @@ export default function Home() {
                   {/* Minimal study: a soft frosted glow drifts slowly
                       inside the pill, so the button is found without shouting. */}
                   {minimal && (
-                    <span aria-hidden className="absolute inset-0 rounded-full overflow-hidden pointer-events-none">
-                      <span className="vp-orb" />
-                      <span className="vp-orb vp-orb-b" />
-                      <span className="vp-orb vp-orb-c" />
+                    <span aria-hidden className="vp-glow">
+                      <span className="vp-orb vp-orb-l" />
+                      <span className="vp-orb vp-orb-r" />
                     </span>
                   )}
                   <span className="relative">View project</span> <span aria-hidden="true" className="relative">→</span>

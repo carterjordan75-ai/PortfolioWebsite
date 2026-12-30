@@ -1247,11 +1247,9 @@ export default function ExperimentsPage() {
       <PageLoader show={loading} mode="data" />
     <PageTransition>
       <div style={{ background: dark ? '#0a0a0a' : '#f5f5f0', color: fg, minHeight: '100vh' }}>
-        {/* 96px top padding clears the glass header (which is ~92px tall
-            with its inner padding). Earlier this was 68px and the
-            slideshow's [year] / nn/MM labels + the gallery sticky header
-            were rendering up underneath the header glass. */}
-        <div className="flex" style={{ height: '100vh', paddingTop: '96px' }}>
+        {/* Top padding clears the header (66px tall) exactly, so the
+            panels butt against it with no strip of page ground between. */}
+        <div className="flex" style={{ height: '100vh', paddingTop: '66px' }}>
           <MediaPanel
             media={left}
             side="left"

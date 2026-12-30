@@ -406,64 +406,64 @@ body.archive-dark .glass-footer {
   75% { transform: translate(2vw, -5vh) scale(0.98); }
 }
 
-/* Minimal home: a bright, organic frosted glow living inside View project.
-   Three blobs drift, turn, breathe (grow and shrink unevenly) and morph
-   their corners on unrelated loops, so they merge and split into odd
-   living shapes rather than one dot going back and forth. */
+/* Minimal home: an organic frosted glow living inside View project.
+   Two equal blobs are anchored to the pill's left and right ends; each
+   swells inward from its side, drifts and morphs on its own loop, so they
+   meet, merge and pull apart. A feathered elliptical mask on the
+   container fades everything out before the pill's edge, so the glow
+   never touches or gets cut by the border, and neither blob ever shrinks
+   much below full size. */
+.vp-glow {
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  overflow: hidden;
+  pointer-events: none;
+  -webkit-mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 58%, transparent 100%);
+          mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 58%, transparent 100%);
+}
 .vp-orb {
   position: absolute;
-  top: 50%;
-  left: 0;
-  width: 110px;
-  height: 72px;
-  margin-top: -36px;
-  background: radial-gradient(ellipse at 40% 45%, rgba(255,255,255,0.6) 0%, rgba(255,255,255,0.26) 38%, rgba(255,255,255,0) 70%);
-  filter: blur(9px);
+  top: 8%;
+  height: 84%;
+  width: 64%;
+  background: radial-gradient(ellipse at 50% 50%, rgba(255,255,255,0.7) 0%, rgba(255,255,255,0.3) 42%, rgba(255,255,255,0) 72%);
+  filter: blur(5px);
   mix-blend-mode: screen;
   border-radius: 62% 38% 54% 46% / 48% 60% 40% 52%;
+}
+.vp-orb-l {
+  left: 0;
+  transform-origin: 0% 50%;
   animation:
-    vp-orb-move 16s ease-in-out infinite,
-    vp-orb-morph 6s ease-in-out infinite,
-    vp-orb-breathe 5s ease-in-out infinite;
+    vp-orb-swell-l 10s ease-in-out infinite,
+    vp-orb-morph 6.5s ease-in-out infinite;
 }
-.vp-orb.vp-orb-b {
-  width: 84px;
-  height: 66px;
-  margin-top: -33px;
-  background: radial-gradient(ellipse at 55% 50%, rgba(255,255,255,0.5) 0%, rgba(255,255,255,0.18) 42%, rgba(255,255,255,0) 70%);
-  animation-duration: 21s, 8.5s, 7s;
-  animation-direction: reverse, normal, alternate;
-  animation-delay: -6s, -2s, -3s;
+.vp-orb-r {
+  right: 0;
+  transform-origin: 100% 50%;
+  animation:
+    vp-orb-swell-r 13s ease-in-out infinite,
+    vp-orb-morph 8s ease-in-out infinite reverse;
+  animation-delay: -4s, -3s;
 }
-.vp-orb.vp-orb-c {
-  width: 56px;
-  height: 48px;
-  margin-top: -24px;
-  background: radial-gradient(ellipse at 50% 50%, rgba(255,255,255,0.55) 0%, rgba(255,255,255,0.18) 45%, rgba(255,255,255,0) 72%);
-  filter: blur(7px);
-  animation-duration: 12s, 4.5s, 3.8s;
-  animation-direction: alternate, reverse, alternate;
-  animation-delay: -9s, -1s, -2s;
+@keyframes vp-orb-swell-l {
+  0%, 100% { transform: translate(-6%, 0)    scale(0.85, 0.9); }
+  25%      { transform: translate(14%, -6%)  scale(1.25, 1); }
+  50%      { transform: translate(34%, 5%)   scale(1.05, 1.08); }
+  75%      { transform: translate(8%, 4%)    scale(1.15, 0.92); }
 }
-@keyframes vp-orb-move {
-  0%   { transform: translate(-50%, -14%) rotate(0deg); }
-  20%  { transform: translate(25%, 16%) rotate(40deg); }
-  45%  { transform: translate(95%, -12%) rotate(100deg); }
-  70%  { transform: translate(40%, 14%) rotate(150deg); }
-  85%  { transform: translate(-10%, -6%) rotate(170deg); }
-  100% { transform: translate(-50%, -14%) rotate(180deg); }
+@keyframes vp-orb-swell-r {
+  0%, 100% { transform: translate(6%, 0)     scale(0.85, 0.9); }
+  30%      { transform: translate(-30%, 5%)  scale(1.2, 1.05); }
+  55%      { transform: translate(-12%, -5%) scale(1.3, 0.95); }
+  80%      { transform: translate(-22%, 3%)  scale(0.95, 1.08); }
 }
 @keyframes vp-orb-morph {
   0%, 100% { border-radius: 62% 38% 54% 46% / 48% 60% 40% 52%; }
-  20%      { border-radius: 28% 72% 44% 56% / 70% 30% 64% 36%; }
-  40%      { border-radius: 58% 42% 76% 24% / 34% 62% 38% 66%; }
-  60%      { border-radius: 40% 60% 30% 70% / 60% 42% 58% 40%; }
-  80%      { border-radius: 70% 30% 58% 42% / 44% 70% 30% 56%; }
+  20%      { border-radius: 38% 62% 44% 56% / 64% 36% 60% 40%; }
+  40%      { border-radius: 58% 42% 70% 30% / 40% 58% 42% 60%; }
+  60%      { border-radius: 44% 56% 36% 64% / 58% 44% 56% 42%; }
+  80%      { border-radius: 66% 34% 56% 44% / 46% 64% 36% 54%; }
 }
-@keyframes vp-orb-breathe {
-  0%, 100% { scale: 0.7 0.85; }
-  30%      { scale: 1.35 1.05; }
-  55%      { scale: 0.9 1.4; }
-  80%      { scale: 1.15 0.8; }
-}
-@media (prefers-reduced-motion: reduce) { .vp-orb { animation: none; transform: translate(30%, 0); } }
+@media (prefers-reduced-motion: reduce) { .vp-orb { animation: none; } }
