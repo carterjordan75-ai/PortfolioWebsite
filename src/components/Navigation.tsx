@@ -38,7 +38,7 @@ export default function Navigation() {
   // Minimal home header: black or white ink, whichever reads over the video.
   const headerInk = useAdaptiveInk(pathname === '/')
   // Has the page (or a scrolling panel in it, like Misc's galleries) moved?
-  const pageScrolled = usePageScrolled(pathname)
+  const { any: pageScrolled, win: windowScrolled } = usePageScrolled(pathname)
   // Tooltip hover — keyed by href. Only one nav item can be hovered at a
   // time, so a single string-or-null state covers Misc + Play (and any
   // future nav item that supplies a `description`).
@@ -182,7 +182,10 @@ export default function Navigation() {
           {/* Not on Misc: there each gallery bar's glass reaches up through
               the header area above its own panel, so header and bar are one
               continuous piece of glass rather than two that meet at a seam. */}
-          {!isMinimalHome && !isExperiments && (
+          {/* …except when the window itself has scrolled (down to Misc's
+              footer): the panels then ride up under the header, so it needs
+              its own glass again. */}
+          {!isMinimalHome && (!isExperiments || windowScrolled) && (
             <span
               aria-hidden
               className="absolute inset-x-0 top-0 pointer-events-none"
@@ -903,23 +906,26 @@ function useAdaptiveInk(enabled: boolean): 'white' | 'black' {
  * each scroller's offset so one panel at the top doesn't cancel another
  * that isn't. Resets on navigation.
  */
-function usePageScrolled(pathname: string): boolean {
-  const [scrolled, setScrolled] = useState(false)
+function usePageScrolled(pathname: string): { any: boolean; win: boolean } {
+  const [state, setState] = useState({ any: false, win: false })
   useEffect(() => {
     const offsets = new Map<EventTarget, number>()
-    const onScroll = (e: Event) => {
-      const t = e.target
-      const top = t === document || t === window
-        ? window.scrollY
-        : (t as Element).scrollTop ?? 0
-      offsets.set(t === window ? document : t as EventTarget, top)
+    const update = () => {
       let any = false
       offsets.forEach(v => { if (v > 4) any = true })
-      setScrolled(any)
+      const win = (offsets.get(document) ?? 0) > 4
+      setState(prev => (prev.any === any && prev.win === win ? prev : { any, win }))
     }
-    setScrolled(window.scrollY > 4)
+    const onScroll = (e: Event) => {
+      const t = e.target
+      if (t === document || t === window) offsets.set(document, window.scrollY)
+      else offsets.set(t as EventTarget, (t as Element).scrollTop ?? 0)
+      update()
+    }
+    offsets.set(document, window.scrollY)
+    update()
     document.addEventListener('scroll', onScroll, { capture: true, passive: true })
     return () => document.removeEventListener('scroll', onScroll, { capture: true } as EventListenerOptions)
   }, [pathname])
-  return scrolled
+  return state
 }
