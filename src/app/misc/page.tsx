@@ -96,7 +96,9 @@ function MediaPanel({
   // Default to the GRID on both sides — a deliberate choice this time, not
   // the old missing-media workaround: the page should open as a browsable
   // wall, with the slideshow one icon-tap away.
-  const [galleryView, setGalleryView] = useState(true)
+  // Large (slideshow) view is the default; the pill's labelled Grid
+  // button switches to the thumbnail grid.
+  const [galleryView, setGalleryView] = useState(false)
   // Which thumbnail (if any) is currently hovered in the gallery grid. Drives
   // a magnetic-repulsion effect on the surrounding tiles — every other tile
   // gets pushed away from the hovered one, with the push amount falling off
@@ -760,7 +762,7 @@ function MediaPanel({
           the gallery stays visible, faded, behind it. A pick applies and
           closes; click off the options, [close] or Esc to close. */}
       <AnimatePresence>
-        {galleryView && filterOpen && (
+        {filterOpen && (
           <motion.div
             key="misc-filter"
             initial={{ opacity: 0 }}
@@ -771,7 +773,7 @@ function MediaPanel({
             style={{ background: dark ? 'rgba(0,0,0,0.93)' : 'rgba(255,255,255,0.93)', color: dark ? '#ffffff' : '#000000' }}
             onClick={() => setFilterOpen(false)}
           >
-            <div className="flex justify-end gap-6 px-5" style={{ paddingTop: HEADER_H + 20 }}>
+            <div className="flex justify-end gap-6 px-5" style={{ paddingTop: galleryView ? HEADER_H + 20 : 20 }}>
               {filter && (
                 <button
                   onClick={e => { e.stopPropagation(); setFilter(null); setFilterOpen(false) }}
@@ -842,24 +844,23 @@ function MediaPanel({
             <span className="vp-orb vp-orb-r" />
           </span>
         </span>
-        {/* Project filter (gallery only) — opens the Index-style panel. */}
-        {galleryView && (
-          <button
-            onClick={(e) => { e.stopPropagation(); setFilterOpen(true) }}
-            className="relative w-9 h-9 rounded-full flex items-center justify-center hover:scale-110 active:scale-95"
-            style={{ transition: 'transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1)' }}
-            aria-label={filter ? `Filter by project (${filter})` : 'Filter by project'}
-            title={filter ?? 'Filter by project'}
-          >
-            <FilterIcon size={15} />
-            {filter && <span className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-white" />}
-          </button>
-        )}
+        {/* Project filter — opens the Index-style panel; applies to the
+            large view and the grid alike. */}
+        <button
+          onClick={(e) => { e.stopPropagation(); setFilterOpen(true) }}
+          className="relative w-9 h-9 rounded-full flex items-center justify-center hover:scale-110 active:scale-95"
+          style={{ transition: 'transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1)' }}
+          aria-label={filter ? `Filter by project (${filter})` : 'Filter by project'}
+          title={filter ?? 'Filter by project'}
+        >
+          <FilterIcon size={15} />
+          {filter && <span className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-white" />}
+        </button>
         <motion.button
           layout
           transition={{ layout: { duration: 0.42, ease: [0.34, 1.56, 0.64, 1] } }}
           onClick={(e) => { e.stopPropagation(); setGalleryView(v => !v) }}
-          className="relative w-9 h-9 rounded-full flex items-center justify-center hover:scale-110 active:scale-95"
+          className="relative h-9 px-3 rounded-full flex items-center justify-center gap-2 hover:scale-105 active:scale-95"
           style={{
             // Icons inherit the pill's `color` — the pill is the inverse
             // of the page mode, so this stays readable regardless of what
@@ -869,17 +870,15 @@ function MediaPanel({
             border: 'none',
             transition: 'transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1)',
           }}
-          aria-label={galleryView ? 'Switch to slideshow' : 'Switch to gallery'}
+          aria-label={galleryView ? 'Switch to large view' : 'Switch to grid view'}
         >
+          {/* Icon plus a word, so it's plain what this does: Grid shows
+              the thumbnails, Large goes back to one big piece at a time. */}
           {galleryView ? (
-            // Three horizontal bars = slide list / "back to slideshow"
             <svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true">
-              <rect x="1" y="1" width="10" height="2" />
-              <rect x="1" y="5" width="10" height="2" />
-              <rect x="1" y="9" width="10" height="2" />
+              <rect x="0" y="0" width="12" height="12" rx="1.5" />
             </svg>
           ) : (
-            // 2×2 grid = "gallery"
             <svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true">
               <rect x="0" y="0" width="5" height="5" />
               <rect x="7" y="0" width="5" height="5" />
@@ -887,6 +886,7 @@ function MediaPanel({
               <rect x="7" y="7" width="5" height="5" />
             </svg>
           )}
+          <span className="text-[9px] uppercase tracking-[0.16em] font-bold">{galleryView ? 'Large' : 'Grid'}</span>
         </motion.button>
 
         {/* Audio toggle — slides in between Gallery and Expand when the
