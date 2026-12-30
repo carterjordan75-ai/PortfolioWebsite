@@ -12,6 +12,9 @@ import FooterBlurb from '@/components/FooterBlurb'
 import { useDarkMode } from '@/contexts/DarkModeContext'
 import { useEditMode } from '@/contexts/EditModeContext'
 
+// Height of the fixed site header; the panels start below it.
+const HEADER_H = 66
+
 type MediaItem = {
   src: string
   type: 'video' | 'image'
@@ -334,6 +337,10 @@ function MediaPanel({
         width: expanded ? '100%' : otherExpanded ? '0%' : '50%',
         opacity: otherExpanded ? 0 : 1,
         borderRight: side === 'left' && !expanded ? `1px solid ${dark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)'}` : 'none',
+        // Gallery view reaches up under the site header, so thumbnails
+        // scroll behind its frosted glass; the gallery pads itself back
+        // down by the same amount. The slideshow keeps clear of it.
+        ...(galleryView ? { marginTop: -HEADER_H, height: `calc(100% + ${HEADER_H}px)` } : {}),
       }}
     >
       {/* ====== SLIDESHOW VIEW (hidden when gallery is on) ====== */}
@@ -449,6 +456,7 @@ function MediaPanel({
             background: dark ? '#0a0a0a' : '#ffffff',
             // leave room at the bottom so the toggle pill doesn't overlap content
             paddingBottom: '96px',
+            paddingTop: HEADER_H,
           }}
         >
           {/* Gallery header — panel name on the left, project filter +
@@ -456,6 +464,8 @@ function MediaPanel({
               active project tag (or "All"); clicking it opens a small
               dropdown listing every distinct title in this panel. */}
           <div
+            // top 0 lands just under the site header: a sticky element's
+            // offset is measured inside the scroller's padding (HEADER_H).
             className="sticky top-0 z-10 px-5 py-4 flex items-baseline justify-between"
             style={{
               background: dark ? 'rgba(10,10,10,0.85)' : 'rgba(255,255,255,0.85)',
@@ -1249,7 +1259,7 @@ export default function ExperimentsPage() {
       <div style={{ background: dark ? '#0a0a0a' : '#f5f5f0', color: fg, minHeight: '100vh' }}>
         {/* Top padding clears the header (66px tall) exactly, so the
             panels butt against it with no strip of page ground between. */}
-        <div className="flex" style={{ height: '100vh', paddingTop: '66px' }}>
+        <div className="flex" style={{ height: '100vh', paddingTop: HEADER_H }}>
           <MediaPanel
             media={left}
             side="left"

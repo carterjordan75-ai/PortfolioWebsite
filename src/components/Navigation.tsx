@@ -37,6 +37,8 @@ export default function Navigation() {
   const { dark, setDark, fg } = useDarkMode()
   // Minimal home header: black or white ink, whichever reads over the video.
   const headerInk = useAdaptiveInk(pathname === '/')
+  // Has the page (or a scrolling panel in it, like Misc's galleries) moved?
+  const pageScrolled = usePageScrolled(pathname)
   // Tooltip hover — keyed by href. Only one nav item can be hovered at a
   // time, so a single string-or-null state covers Misc + Play (and any
   // future nav item that supplies a `description`).
@@ -171,11 +173,15 @@ export default function Navigation() {
             color: fg,
             // The page's own ground, so the bar reads as part of it:
             // Index is pure white/black, Misc white/off-black, project
-            // pages their warm off-white/off-black.
-            background: isProjectPage
-              ? (dark ? '#0a0a0a' : '#f5f5f0')
-              : dark ? (isExperiments ? '#0a0a0a' : '#000') : '#fff',
-            transition: 'background-color 0.2s ease-out, color 0.2s ease-out',
+            // pages their warm off-white/off-black. Once anything has
+            // scrolled, the ground turns to frosted glass and the content
+            // passing beneath shows through, blurred.
+            background: `rgba(${isProjectPage
+              ? (dark ? '10,10,10' : '245,245,240')
+              : dark ? (isExperiments ? '10,10,10' : '0,0,0') : '255,255,255'},${pageScrolled ? 0.72 : 1})`,
+            backdropFilter: pageScrolled ? 'blur(24px) saturate(1.6)' : 'none',
+            WebkitBackdropFilter: pageScrolled ? 'blur(24px) saturate(1.6)' : 'none',
+            transition: 'background-color 0.25s ease-out, color 0.2s ease-out',
           }}
         >
           {/* Left: Info, opening the usual info popup; off home, the
@@ -872,4 +878,32 @@ function useAdaptiveInk(enabled: boolean): 'white' | 'black' {
     return () => clearInterval(id)
   }, [enabled])
   return enabled ? ink : 'white'
+}
+
+/**
+ * True once the window or any scrolling element on the page is scrolled
+ * away from its top. Listens in the capture phase so it hears scrolls
+ * inside panels (Misc's two galleries) as well as the window, and keeps
+ * each scroller's offset so one panel at the top doesn't cancel another
+ * that isn't. Resets on navigation.
+ */
+function usePageScrolled(pathname: string): boolean {
+  const [scrolled, setScrolled] = useState(false)
+  useEffect(() => {
+    const offsets = new Map<EventTarget, number>()
+    const onScroll = (e: Event) => {
+      const t = e.target
+      const top = t === document || t === window
+        ? window.scrollY
+        : (t as Element).scrollTop ?? 0
+      offsets.set(t === window ? document : t as EventTarget, top)
+      let any = false
+      offsets.forEach(v => { if (v > 4) any = true })
+      setScrolled(any)
+    }
+    setScrolled(window.scrollY > 4)
+    document.addEventListener('scroll', onScroll, { capture: true, passive: true })
+    return () => document.removeEventListener('scroll', onScroll, { capture: true } as EventListenerOptions)
+  }, [pathname])
+  return scrolled
 }
