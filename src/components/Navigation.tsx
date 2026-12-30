@@ -177,7 +177,7 @@ export default function Navigation() {
               it is the page's solid colour (Index white/black, Misc
               white/off-black, project pages warm off-white/off-black). Once
               anything scrolls it turns to light frosted glass and reaches a
-              hair below the header with a ~10px fade, so the edge is just
+              hair below the header with a ~4px fade, so the edge is just
               softened rather than a hard line. */}
           {!isMinimalHome && (
             <span
@@ -185,14 +185,14 @@ export default function Navigation() {
               className="absolute inset-x-0 top-0 pointer-events-none"
               style={{
                 zIndex: -1,
-                bottom: pageScrolled ? -6 : 0,
+                bottom: pageScrolled ? -2 : 0,
                 background: `rgba(${isProjectPage
                   ? (dark ? '10,10,10' : '245,245,240')
                   : dark ? (isExperiments ? '10,10,10' : '0,0,0') : '255,255,255'},${pageScrolled ? 0.5 : 1})`,
                 backdropFilter: pageScrolled ? 'blur(18px) saturate(1.5)' : 'none',
                 WebkitBackdropFilter: pageScrolled ? 'blur(18px) saturate(1.5)' : 'none',
-                WebkitMaskImage: pageScrolled ? 'linear-gradient(to bottom, #000 calc(100% - 10px), transparent 100%)' : 'none',
-                maskImage: pageScrolled ? 'linear-gradient(to bottom, #000 calc(100% - 10px), transparent 100%)' : 'none',
+                WebkitMaskImage: pageScrolled ? 'linear-gradient(to bottom, #000 calc(100% - 4px), transparent 100%)' : 'none',
+                maskImage: pageScrolled ? 'linear-gradient(to bottom, #000 calc(100% - 4px), transparent 100%)' : 'none',
                 transition: 'background-color 0.25s ease-out',
               }}
             />
