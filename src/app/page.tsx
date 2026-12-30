@@ -578,8 +578,10 @@ export default function Home() {
                       inside the pill, so the button is found without shouting. */}
                   {minimal && (
                     <span aria-hidden className="vp-glow">
-                      <span className="vp-orb vp-orb-l" />
-                      <span className="vp-orb vp-orb-r" />
+                      <span className="vp-glow-pool">
+                        <span className="vp-orb vp-orb-l" />
+                        <span className="vp-orb vp-orb-r" />
+                      </span>
                     </span>
                   )}
                   <span className="relative">View project</span> <span aria-hidden="true" className="relative">→</span>
