@@ -96,6 +96,9 @@ function MediaPanel({
   // the old missing-media workaround: the page should open as a browsable
   // wall, with the slideshow one icon-tap away.
   const [galleryView, setGalleryView] = useState(true)
+  // Gallery scrolled off its top? Its header bar then turns to the same
+  // light frosted glass as the site header.
+  const [galleryScrolled, setGalleryScrolled] = useState(false)
   // Which thumbnail (if any) is currently hovered in the gallery grid. Drives
   // a magnetic-repulsion effect on the surrounding tiles — every other tile
   // gets pushed away from the hovered one, with the push amount falling off
@@ -451,6 +454,7 @@ function MediaPanel({
       {galleryView && (
         <div
           className="absolute inset-0 z-[5] overflow-y-auto"
+          onScroll={(e) => setGalleryScrolled(e.currentTarget.scrollTop > 4)}
           style={{
             // Light mode = clean white; dark mode = near-black
             background: dark ? '#0a0a0a' : '#ffffff',
@@ -468,12 +472,27 @@ function MediaPanel({
             // offset is measured inside the scroller's padding (HEADER_H).
             className="sticky top-0 z-10 px-5 py-4 flex items-baseline justify-between"
             style={{
-              background: dark ? 'rgba(10,10,10,0.85)' : 'rgba(255,255,255,0.85)',
-              backdropFilter: 'blur(10px)',
-              WebkitBackdropFilter: 'blur(10px)',
-              borderBottom: `1px solid ${dark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.08)'}`,
+              borderBottom: `1px solid ${galleryScrolled ? 'transparent' : dark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.08)'}`,
+              transition: 'border-color 0.25s ease-out',
             }}
           >
+            {/* The bar's ground, matching the site header: solid at rest;
+                scrolled, light frosted glass with a ~4px soft bottom edge in
+                place of the hairline. On its own layer so the mask can't
+                clip the project dropdown that opens out of the bar. */}
+            <span
+              aria-hidden
+              className="absolute inset-0 pointer-events-none"
+              style={{
+                zIndex: -1,
+                background: `rgba(${dark ? '10,10,10' : '255,255,255'},${galleryScrolled ? 0.5 : 1})`,
+                backdropFilter: galleryScrolled ? 'blur(18px) saturate(1.5)' : 'none',
+                WebkitBackdropFilter: galleryScrolled ? 'blur(18px) saturate(1.5)' : 'none',
+                WebkitMaskImage: galleryScrolled ? 'linear-gradient(to bottom, #000 calc(100% - 4px), transparent 100%)' : 'none',
+                maskImage: galleryScrolled ? 'linear-gradient(to bottom, #000 calc(100% - 4px), transparent 100%)' : 'none',
+                transition: 'background-color 0.25s ease-out',
+              }}
+            />
             <span
               className="text-[10px] font-bold uppercase tracking-[0.12em]"
               style={{ color: dark ? '#ffffff' : '#000000', opacity: 0.85 }}
