@@ -11,6 +11,7 @@ import AdminPortal from '@/components/AdminPortal'
 import FooterBlurb from '@/components/FooterBlurb'
 import { useDarkMode } from '@/contexts/DarkModeContext'
 import { useEditMode } from '@/contexts/EditModeContext'
+import { FilterIcon, FilterGroup } from '@/components/IndexFilter'
 
 // Height of the fixed site header; the panels start below it.
 const HEADER_H = 66
@@ -119,10 +120,15 @@ function MediaPanel({
   // `title` matches are shown in slideshow + gallery.
   const [filter, setFilter] = useState<string | null>(null)
   const [filterOpen, setFilterOpen] = useState(false)
-  // Hovered index in the open filter dropdown — drives the per-item
-  // colour-scroll. -1 = "All projects" row (which stays neutral);
-  // 0+ matches projectTags[i] (which picks hoverColors[i % len]).
-  const [hoveredFilterIdx, setHoveredFilterIdx] = useState<number | null>(null)
+  // Index-style ink for the bracketed labels.
+  const fg60 = dark ? 'rgba(255,255,255,0.6)' : 'rgba(0,0,0,0.6)'
+  // Esc closes the project filter panel.
+  useEffect(() => {
+    if (!filterOpen) return
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setFilterOpen(false) }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [filterOpen])
   // Unique project tags currently present in this panel. Sorted alphabetically.
   const projectTags = useMemo(
     () => Array.from(new Set(rawMedia.map(m => (m.title || '').trim()).filter(Boolean))).sort(),
@@ -470,11 +476,9 @@ function MediaPanel({
           <div
             // top 0 lands just under the site header: a sticky element's
             // offset is measured inside the scroller's padding (HEADER_H).
-            className="sticky top-0 z-10 px-5 py-4 flex items-baseline justify-between"
-            style={{
-              borderBottom: `1px solid ${galleryScrolled ? 'transparent' : dark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.08)'}`,
-              transition: 'border-color 0.25s ease-out',
-            }}
+            // Set like the stats row above the Index list: bracketed grey
+            // labels and the sliders button, no hairline.
+            className="sticky top-0 z-10 px-5 py-4 flex items-center justify-between"
           >
             {/* The bar's ground, matching the site header: solid at rest;
                 scrolled, light frosted glass with a ~4px soft bottom edge in
@@ -496,100 +500,27 @@ function MediaPanel({
                 transition: 'background-color 0.25s ease-out',
               }}
             />
-            <span
-              className="text-[10px] font-bold uppercase tracking-[0.12em]"
-              style={{ color: dark ? '#ffffff' : '#000000', opacity: 0.85 }}
-            >
-              {side === 'left' ? 'Generative' : 'Misc'} — Gallery
+            <span className="text-[10px] tracking-[0.15em] uppercase" style={{ color: fg60 }}>
+              [{side === 'left' ? 'generative' : 'misc'}{filter ? ` · ${filter}` : ''}]
             </span>
-            <div className="flex items-baseline gap-3 relative">
+            <span className="flex items-center gap-4">
+              <span className="text-[10px] tracking-[0.15em] uppercase" style={{ color: fg60 }}>
+                [{media.length} items]
+              </span>
               <button
-                onClick={(e) => { e.stopPropagation(); setFilterOpen(o => !o) }}
+                onClick={(e) => { e.stopPropagation(); setFilterOpen(true) }}
                 onMouseDown={(e) => e.stopPropagation()}
-                className="text-[9px] font-bold uppercase tracking-[0.12em] px-2 py-1 rounded-md transition-colors"
-                style={{
-                  color: dark ? '#ffffff' : '#000000',
-                  background: filter ? (dark ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.08)') : 'transparent',
-                  border: `1px solid ${dark ? 'rgba(255,255,255,0.18)' : 'rgba(0,0,0,0.12)'}`,
-                }}
+                className="relative -my-2 p-1 hover:opacity-70 transition-opacity"
+                style={{ color: dark ? '#ffffff' : '#000000' }}
+                aria-label="Filter by project"
                 title="Filter by project"
               >
-                {filter ? `▾ ${filter}` : '▾ All projects'}
+                <FilterIcon />
+                {filter && (
+                  <span className="absolute top-0 right-0 w-1.5 h-1.5 rounded-full" style={{ background: dark ? '#ffffff' : '#000000' }} />
+                )}
               </button>
-              <span
-                className="text-[8px] font-mono tracking-[0.15em]"
-                style={{ color: dark ? '#ffffff' : '#000000', opacity: 0.5 }}
-              >
-                {String(media.length).padStart(2, '0')} items
-              </span>
-              {filterOpen && (
-                <div
-                  className="absolute top-full right-0 mt-2 rounded-lg overflow-y-auto"
-                  style={{
-                    minWidth: 200,
-                    maxHeight: 320,
-                    zIndex: 20,
-                    background: dark ? 'rgba(10,10,10,0.95)' : 'rgba(255,255,255,0.95)',
-                    border: `1px solid ${dark ? 'rgba(255,255,255,0.14)' : 'rgba(0,0,0,0.10)'}`,
-                    boxShadow: dark ? '0 10px 32px rgba(0,0,0,0.5)' : '0 10px 32px rgba(0,0,0,0.18)',
-                    backdropFilter: 'blur(12px)',
-                  }}
-                >
-                  {(() => {
-                    // "All projects" gets index -1 (no colour, just dim).
-                    // Tags grow with index 0..N from the hoverColors cycle.
-                    const isAllHovered = hoveredFilterIdx === -1
-                    return (
-                      <button
-                        onClick={() => { setFilter(null); setFilterOpen(false) }}
-                        onMouseEnter={() => setHoveredFilterIdx(-1)}
-                        onMouseLeave={() => setHoveredFilterIdx(null)}
-                        className="block w-full text-left px-3 py-2.5 text-[10px] uppercase tracking-[0.1em] font-bold origin-left"
-                        style={{
-                          color: isAllHovered ? '#ffffff' : (dark ? '#ffffff' : '#000000'),
-                          background: isAllHovered
-                            ? (dark ? 'rgba(255,255,255,0.18)' : 'rgba(0,0,0,0.18)')
-                            : filter === null ? (dark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.05)') : 'transparent',
-                          transform: isAllHovered ? 'scale(1.25)' : 'scale(1)',
-                          // Same asymmetric ease as /indexx rows: snap in fast,
-                          // slow fade-out leaves a colour trail.
-                          transition: isAllHovered
-                            ? 'transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.08s ease-out, color 0.08s ease-out'
-                            : 'transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), background 0.9s ease-out, color 0.9s ease-out',
-                        }}
-                      >
-                        All projects
-                      </button>
-                    )
-                  })()}
-                  {projectTags.map((tag, i) => {
-                    const isHovered = hoveredFilterIdx === i
-                    const color = hoverColors[i % hoverColors.length]
-                    return (
-                      <button
-                        key={tag}
-                        onClick={() => { setFilter(tag); setFilterOpen(false) }}
-                        onMouseEnter={() => setHoveredFilterIdx(i)}
-                        onMouseLeave={() => setHoveredFilterIdx(null)}
-                        className="block w-full text-left px-3 py-2.5 text-[10px] uppercase tracking-[0.1em] font-bold origin-left"
-                        style={{
-                          color: isHovered ? '#ffffff' : (dark ? '#ffffff' : '#000000'),
-                          background: isHovered
-                            ? color
-                            : filter === tag ? (dark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.05)') : 'transparent',
-                          transform: isHovered ? 'scale(1.25)' : 'scale(1)',
-                          transition: isHovered
-                            ? 'transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.08s ease-out, color 0.08s ease-out'
-                            : 'transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), background 0.9s ease-out, color 0.9s ease-out',
-                        }}
-                      >
-                        {tag}
-                      </button>
-                    )
-                  })}
-                </div>
-              )}
-            </div>
+            </span>
           </div>
 
           {/* Thumbnail grid — comfortable gap so tiles breathe. Grid-level
@@ -882,6 +813,60 @@ function MediaPanel({
           )}
         </div>
       )}
+
+      {/* Project filter — the Index's filter panel, sized to this half:
+          the gallery stays visible, faded, behind it. A pick applies and
+          closes; click off the options, [close] or Esc to close. */}
+      <AnimatePresence>
+        {galleryView && filterOpen && (
+          <motion.div
+            key="misc-filter"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.18 }}
+            className="absolute inset-0 z-[30] overflow-y-auto"
+            style={{ background: dark ? 'rgba(0,0,0,0.93)' : 'rgba(255,255,255,0.93)', color: dark ? '#ffffff' : '#000000' }}
+            onClick={() => setFilterOpen(false)}
+          >
+            <div className="flex justify-end gap-6 px-5" style={{ paddingTop: HEADER_H + 20 }}>
+              {filter && (
+                <button
+                  onClick={e => { e.stopPropagation(); setFilter(null); setFilterOpen(false) }}
+                  className="text-[10px] tracking-[0.15em] uppercase hover:opacity-100 transition-opacity"
+                  style={{ color: fg60 }}
+                >
+                  [reset]
+                </button>
+              )}
+              <button
+                onClick={() => setFilterOpen(false)}
+                className="text-[10px] tracking-[0.15em] uppercase hover:opacity-100 transition-opacity"
+                style={{ color: fg60 }}
+                aria-label="Close filter"
+              >
+                [close]
+              </button>
+            </div>
+            <div className="px-5 pt-6 pb-16 inline-block" onClick={e => e.stopPropagation()}>
+              <FilterGroup<string>
+                color={hoverColors[side === 'left' ? 2 : 0]}
+                fg60={fg60}
+                title="Project"
+                value={filter ?? ''}
+                onPick={v => { setFilter(v || null); setFilterOpen(false) }}
+                options={[
+                  { value: '', label: 'All', count: rawMedia.length },
+                  ...projectTags.map(t => ({
+                    value: t, label: t,
+                    count: rawMedia.filter(m => (m.title || '').trim() === t).length,
+                  })),
+                ]}
+              />
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
       {/* ====== /GALLERY VIEW ====== */}
 
       {/* Bottom center — Gallery + (Audio) + Expand circular buttons. Same
