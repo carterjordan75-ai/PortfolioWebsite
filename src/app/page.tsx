@@ -591,6 +591,30 @@ export default function Home() {
 
             {/* Scroll cue on the very first render only (middle copy's
                 first section), fades once the user advances. */}
+            {/* Home: a quieter cue in the header's mono voice — the word
+                and a hairline with a bead of light sliding down it. It
+                fades in a moment after load and goes once you scroll. */}
+            {minimal && i === N && N > 1 && (
+              <div
+                className="absolute left-1/2 -translate-x-1/2 z-10 pointer-events-none"
+                style={{
+                  bottom: '6.5rem',
+                  opacity: playlistIdx === 0 ? 1 : 0,
+                  transition: 'opacity 0.5s ease-out',
+                }}
+                aria-hidden
+              >
+                <div className="scroll-hint flex flex-col items-center gap-2">
+                <span
+                  className="text-white text-[10px] uppercase tracking-[0.2em]"
+                  style={{ fontFamily: "ui-monospace, 'SF Mono', 'JetBrains Mono', Menlo, monospace", textShadow: '0 1px 6px rgba(0,0,0,0.45)' }}
+                >
+                  Scroll
+                </span>
+                <span className="scroll-hint-line" />
+                </div>
+              </div>
+            )}
             {!minimal && i === N && N > 1 && (
               <div
                 className="absolute left-1/2 -translate-x-1/2 z-10 pointer-events-none flex flex-col items-center gap-2"
