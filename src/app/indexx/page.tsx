@@ -4,8 +4,9 @@ import { MailIcon, InstagramIcon, CopyrightIcon } from '@/components/FooterIcons
 import { projectHref } from '@/lib/projectUrl'
 import { formatTags, orderTags } from '@/lib/tagOrder'
 
-import { useState, useEffect, useMemo, useCallback, Suspense } from 'react'
+import { useState, useEffect, useMemo, useCallback, useRef, Suspense } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
+import Link from 'next/link'
 import { motion, AnimatePresence } from 'framer-motion'
 import { projects } from '@/data/projects'
 import PageTransition from '@/components/PageTransition'
@@ -16,6 +17,9 @@ import AdminPortal from '@/components/AdminPortal'
 import { useDarkMode } from '@/contexts/DarkModeContext'
 import { useEditMode } from '@/contexts/EditModeContext'
 import EditableText from '@/components/EditableText'
+import MediaLibraryPicker from '@/components/MediaLibraryPicker'
+import { upload } from '@vercel/blob/client'
+import { prepareForUpload } from '@/lib/convertVideo'
 
 // 'featured' is the curated order (featured as arranged in the admin,
 // archive newest first); the rest apply to both groups.
@@ -63,9 +67,11 @@ function previewOf(p: IndexProject): string | null {
  * year). It holds the last row hovered rather than going blank between
  * rows, so moving down the list reads as flicking through the work.
  */
-function IndexPreview({ project, fg60, card }: {
+function IndexPreview({ project, fg60, card, compact = false }: {
   project: IndexProject | null
   fg60: string
+  /** Edit mode: smaller square so the preview editor fits under it. */
+  compact?: boolean
   /** Tint, ink and frosted backdrop video for the stand-in card. */
   card: { bg: string; ink: string; video: string | null }
 }) {
@@ -73,7 +79,7 @@ function IndexPreview({ project, fg60, card }: {
   return (
     // A square, as big as fits both the column and the screen height
     // (leaving room for the caption), centred in the left half.
-    <div style={{ width: 'min(100%, calc(100vh - 15rem))' }}>
+    <div style={{ width: compact ? 'min(100%, calc(100vh - 26rem))' : 'min(100%, calc(100vh - 15rem))' }}>
       {/* Stacked in one grid cell so outgoing and incoming media overlap
           for the crossfade. Empty when the project has nothing to show. */}
       <div className="grid aspect-square overflow-hidden">
@@ -162,6 +168,109 @@ function IndexPreview({ project, fg60, card }: {
   )
 }
 
+/**
+ * Edit mode only: sits under the preview square and sets which file
+ * stands for the hovered project there. Picks are queued as
+ * `indexPreview` in pendingChanges and land with the toolbar's Save All,
+ * like every other on-page edit. Uploads go to Blob straight away (the
+ * URL has to exist before it can be picked) but are only referenced by
+ * indexPreview, not added to the project page's media.
+ */
+function PreviewEditor({ project, fg60, editHref }: {
+  project: IndexProject
+  fg60: string
+  /** Project page for featured rows; archive rows have none. */
+  editHref: string | null
+}) {
+  const { addChange } = useEditMode()
+  const [status, setStatus] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [libraryOpen, setLibraryOpen] = useState(false)
+  const fileRef = useRef<HTMLInputElement>(null)
+  const current = project.indexPreview || ''
+  const shown = previewOf(project)
+  const media = (project.media || []).filter(m => m.path) as { path: string; hidden?: boolean }[]
+
+  const pick = (value: string) => {
+    addChange(project.slug, 'indexPreview', value)
+    setStatus(value === NO_PREVIEW ? 'No preview — Save All to keep' : value ? 'Picked — Save All to keep' : 'Automatic — Save All to keep')
+  }
+
+  const onFile = async (file: File) => {
+    setBusy(true)
+    try {
+      const ready = await prepareForUpload(file, setStatus, { video: 'hero' })
+      const ext = (ready.name.match(/\.[^.]+$/)?.[0] || '').toLowerCase()
+      const pathname = `media/projects/${project.slug}/index-preview-${Date.now().toString(36)}${ext}`
+      setStatus(`Uploading ${ready.name}…`)
+      const blob = await upload(pathname, ready, { access: 'public', handleUploadUrl: '/api/upload-token' })
+      pick(blob.url)
+      setStatus('Uploaded — Save All to keep')
+    } catch (err) {
+      setStatus(`Upload failed: ${err instanceof Error ? err.message : String(err)}`)
+    }
+    setBusy(false)
+  }
+
+  const btn = 'text-[10px] tracking-[0.15em] uppercase hover:opacity-100 transition-opacity disabled:opacity-30'
+  const on = (v: boolean) => ({ opacity: v ? 1 : 0.55 })
+
+  return (
+    <div className="mt-3 pt-3 text-left" style={{ borderTop: '1px dashed rgba(59,130,246,0.5)' }}>
+      <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+        <span className="text-[10px] tracking-[0.15em] uppercase" style={{ color: fg60 }}>Index preview</span>
+        <button className={btn} style={on(current === '')} onClick={() => pick('')} title="Hero, else thumbnail, else first visible item">[auto]</button>
+        <button className={btn} style={on(current === NO_PREVIEW)} onClick={() => pick(NO_PREVIEW)} title="Show the stand-in card instead">[none]</button>
+        <button className={btn} style={on(false)} disabled={busy} onClick={() => fileRef.current?.click()}>[upload]</button>
+        <button className={btn} style={on(false)} disabled={busy} onClick={() => setLibraryOpen(true)}>[library]</button>
+        {editHref && (
+          // Client-side, so edit mode stays on for the project page.
+          <Link className={btn} style={on(false)} href={editHref}>[edit project →]</Link>
+        )}
+      </div>
+      {media.length > 0 && (
+        <div className="mt-2 flex gap-1.5 overflow-x-auto pb-1">
+          {media.map(m => {
+            const sel = shown === m.path
+            return (
+              <button
+                key={m.path}
+                onClick={() => pick(m.path)}
+                className="relative flex-none w-12 h-12 overflow-hidden"
+                style={{ outline: sel ? '2px solid rgb(59,130,246)' : 'none', outlineOffset: 1, opacity: m.hidden ? 0.45 : 1 }}
+                title={m.hidden ? 'Hidden on the project page — can still be the index preview' : 'Use as index preview'}
+              >
+                {isVideo(m.path) ? (
+                  <video src={`${m.path}#t=0.5`} muted playsInline preload="metadata" className="w-full h-full object-cover pointer-events-none" />
+                ) : (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={m.path} alt="" className="w-full h-full object-cover" />
+                )}
+              </button>
+            )
+          })}
+        </div>
+      )}
+      {status && <div className="mt-1 text-[10px] tracking-[0.1em] uppercase" style={{ color: fg60 }}>{status}</div>}
+      <input
+        ref={fileRef}
+        type="file"
+        accept="image/*,video/*"
+        className="hidden"
+        onChange={e => { const f = e.target.files?.[0]; if (f) void onFile(f); e.target.value = '' }}
+      />
+      <MediaLibraryPicker
+        open={libraryOpen}
+        onClose={() => setLibraryOpen(false)}
+        single
+        initialSection={`projects/${project.slug}`}
+        confirmLabel="Use as index preview"
+        onSelect={picks => { if (picks[0]) pick(picks[0].url); setLibraryOpen(false) }}
+      />
+    </div>
+  )
+}
+
 // Wrap the page in a Suspense boundary so useSearchParams can read query
 // params without forcing the whole tree out of static rendering.
 export default function ArchivePage() {
@@ -202,7 +311,7 @@ function ArchivePageInner() {
   const isGenView = searchParams?.get('cat') === 'gen'
   const { dark, fg, fg60, borderThick } = useDarkMode()
 
-  const { editMode } = useEditMode()
+  const { editMode, pendingChanges } = useEditMode()
 
   // Fetch merged projects from API (code + admin overrides). Re-run after
   // an edit-mode Save so renamed rows show the saved name.
@@ -327,10 +436,12 @@ function ArchivePageInner() {
   // something to show, so the left half is never an empty box.
   const activeProject = useMemo<IndexProject | null>(() => {
     const list = allProjects as IndexProject[]
-    return list.find(p => p.slug === activeSlug)
+    const p = list.find(p => p.slug === activeSlug)
       || list.find(p => previewOf(p))
       || null
-  }, [allProjects, activeSlug])
+    // Unsaved edit-mode picks show straight away.
+    return p && pendingChanges[p.slug] ? { ...p, ...pendingChanges[p.slug] } : p
+  }, [allProjects, activeSlug, pendingChanges])
 
   // The stand-in card takes the hovered row's colour (featured rows), or a
   // quiet grey for archive rows, which have no colour of their own.
@@ -364,12 +475,16 @@ function ArchivePageInner() {
   // pendingChanges and committed by the edit toolbar's Save All.
   const nameCell = (project: typeof projects[0], className: string) =>
     editMode ? (
-      <EditableText
-        slug={project.slug}
-        field="client"
-        defaultValue={rowName(project)}
-        className={className}
-      />
+      // Only the text itself is editable; the rest of the row still opens
+      // the project, so its page can be edited too.
+      <span className={className}>
+        <span onClick={e => e.stopPropagation()}>
+          {/* Real casing while editing: the list's uppercase is CSS, and
+              the browser reads styled text back in caps, so a click alone
+              would have saved "Nike" as "NIKE". */}
+          <EditableText slug={project.slug} field="client" defaultValue={rowName(project)} style={{ textTransform: 'none' }} />
+        </span>
+      </span>
     ) : (
       <span className={className}>{rowName(project)}</span>
     )
@@ -424,7 +539,17 @@ function ArchivePageInner() {
           {/* Left half: sticky preview of the hovered row (desktop only). */}
           <aside className="hidden md:block">
             <div className="sticky top-24 h-[calc(100vh-6rem)] flex items-center justify-center pb-6">
-              <IndexPreview project={activeProject} fg60={fg60} card={previewCard} />
+              <div style={{ width: editMode ? 'min(100%, calc(100vh - 26rem))' : undefined }}>
+                <IndexPreview project={activeProject} fg60={fg60} card={previewCard} compact={editMode} />
+                {editMode && activeProject && (
+                  <PreviewEditor
+                    key={activeProject.slug}
+                    project={activeProject}
+                    fg60={fg60}
+                    editHref={activeProject.featured ? projectHref(activeProject, allProjects) : null}
+                  />
+                )}
+              </div>
             </div>
           </aside>
 
@@ -519,7 +644,7 @@ function ArchivePageInner() {
             return (
               <div
                 key={project.slug}
-                onClick={() => { if (!editMode) handleFeaturedClick(projectHref(project, allProjects)) }}
+                onClick={() => handleFeaturedClick(projectHref(project, allProjects))}
                 className="archive-row block md:grid grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)_3.5rem] gap-x-4 px-6 md:px-10 py-0 cursor-pointer items-baseline"
                 style={{
                   color: isHovered ? color : undefined,
