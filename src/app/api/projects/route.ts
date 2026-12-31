@@ -188,6 +188,11 @@ export async function POST(request: NextRequest) {
     if (action === 'update') {
       const targetSlug = storedSlugFor(adminData, slug || project?.slug)
       if (!targetSlug) return NextResponse.json({ error: 'No slug provided' }, { status: 400 })
+      // On-page edits arrive as text; keep year a number so sorting and
+      // year arithmetic elsewhere don't meet "2024" as a string.
+      if (project && typeof project.year === 'string' && /^\d{4}$/.test(project.year.trim())) {
+        project.year = Number(project.year.trim())
+      }
       adminData[targetSlug] = { ...(adminData[targetSlug] || {}), ...project, slug: targetSlug }
       await writeVersionedJson(BLOB_KEY, adminData)
       return NextResponse.json({ success: true, projects: getMergedProjects(adminData) })

@@ -518,7 +518,11 @@ Contact: carterjordan75@gmail.com`
 
               {/* Top row — year, views (edit-mode only), download, featured */}
               <div className="flex items-center gap-3 mb-1">
-                <span className="text-[10px] tracking-[0.1em] uppercase">{project.year}</span>
+                {editMode ? (
+                  <EditableText slug={project.slug} field="year" defaultValue={String(project.year)} className="text-[10px] tracking-[0.1em] uppercase" />
+                ) : (
+                  <span className="text-[10px] tracking-[0.1em] uppercase">{project.year}</span>
+                )}
                 {editMode && (
                   <>
                     <span className="text-[10px]" style={{ opacity: 0.15 }}>|</span>
@@ -574,14 +578,31 @@ Contact: carterjordan75@gmail.com`
                 }}
                 className="font-black leading-[1] tracking-[-0.04em] mb-2 whitespace-nowrap overflow-visible"
               >
-                {project.client}
+                {editMode
+                  ? <EditableText slug={project.slug} field="client" defaultValue={project.client} />
+                  : project.client}
               </h1>
 
               {/* Title — scattered words, mixed weights/sizes. Hidden on
                   Gen projects because client and title are the same value
                   (e.g. SOFTBOYS / SOFTBOYS) so this would just duplicate
                   the headline. */}
-              {(project as { category?: string }).category !== 'gen' && (
+              {/* Edit mode: the subtitle as one plain line to type into —
+                  the scattered-word styling splits it into a span per
+                  word, which can't be edited as a sentence. Shown on Gen
+                  projects too, so a subtitle can be added there. */}
+              {editMode && (
+                <div className="mb-3 -mt-1">
+                  <EditableText
+                    slug={project.slug}
+                    field="title"
+                    defaultValue={project.title}
+                    className="font-bold italic"
+                    style={{ fontSize: 'clamp(1.2rem, 3.5vw, 2rem)', lineHeight: 1.1 }}
+                  />
+                </div>
+              )}
+              {!editMode && (project as { category?: string }).category !== 'gen' && (
                 <div className="mb-3 -mt-1">
                   {project.title.split(' ').map((word, i) => (
                     <span key={i}>
@@ -605,7 +626,7 @@ Contact: carterjordan75@gmail.com`
                   </span>
                 ))}
                 <span className="text-[10px] ml-2" style={{ opacity: 0.3 }}>—</span>
-                <span className="text-[11px]">{project.role || 'direction, design, animation'}</span>
+                <EditableText slug={project.slug} field="role" defaultValue={project.role || 'direction, design, animation'} className="text-[11px]" />
               </div>
 
               {/* Brief — medium blurb */}
