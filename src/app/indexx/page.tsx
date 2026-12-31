@@ -14,6 +14,8 @@ import PageLoader from '@/components/PageLoader'
 import EmailPopup from '@/components/EmailPopup'
 import AdminPortal from '@/components/AdminPortal'
 import { useDarkMode } from '@/contexts/DarkModeContext'
+import { useEditMode } from '@/contexts/EditModeContext'
+import EditableText from '@/components/EditableText'
 
 // 'featured' is the curated order (featured as arranged in the admin,
 // archive newest first); the rest apply to both groups.
@@ -200,9 +202,12 @@ function ArchivePageInner() {
   const isGenView = searchParams?.get('cat') === 'gen'
   const { dark, fg, fg60, borderThick } = useDarkMode()
 
-  // Fetch merged projects from API (code + admin overrides)
-  useEffect(() => {
-    fetch('/api/projects')
+  const { editMode } = useEditMode()
+
+  // Fetch merged projects from API (code + admin overrides). Re-run after
+  // an edit-mode Save so renamed rows show the saved name.
+  const loadProjects = useCallback(() => {
+    fetch('/api/projects', { cache: 'no-store' })
       .then(r => r.json())
       .then(data => {
         if (data.projects?.length) {
@@ -226,6 +231,15 @@ function ArchivePageInner() {
         }
       })
       .catch(() => {})
+  }, [])
+
+  useEffect(() => {
+    loadProjects()
+    window.addEventListener('admin-saved', loadProjects)
+    return () => window.removeEventListener('admin-saved', loadProjects)
+  }, [loadProjects])
+
+  useEffect(() => {
 
     // Load employment data
     fetch('/api/pages')
@@ -345,11 +359,27 @@ function ArchivePageInner() {
   // preview caption. In Gen view there's no brand, so that cell is blank.
   // Desktop columns: Brand / Year. The project's own name is in the
   // preview caption, so a row only needs to say whose work it is.
-  const RowDesktop = ({ project }: { project: typeof projects[0] }) => (
+  // The row's name. In edit mode it's typed into in place: it is the
+  // project's `client` field (what the row has always shown), queued in
+  // pendingChanges and committed by the edit toolbar's Save All.
+  const nameCell = (project: typeof projects[0], className: string) =>
+    editMode ? (
+      <EditableText
+        slug={project.slug}
+        field="client"
+        defaultValue={rowName(project)}
+        className={className}
+      />
+    ) : (
+      <span className={className}>{rowName(project)}</span>
+    )
+
+  // Plain functions, not components: a component declared in render is a
+  // new type every render, which would remount the editable name (and
+  // drop the cursor) on every keystroke.
+  const rowDesktop = (project: typeof projects[0]) => (
     <>
-      <span className="hidden md:block font-black text-[17px] uppercase tracking-[0.02em] leading-[0.98]">
-        {rowName(project)}
-      </span>
+      {nameCell(project, 'hidden md:block font-black text-[17px] uppercase tracking-[0.02em] leading-[0.98]')}
       <span className="hidden md:block text-[11px] uppercase tracking-[0.08em] font-bold leading-[0.98] truncate opacity-50">
         {formatTags(project.tags)}
       </span>
@@ -359,9 +389,9 @@ function ArchivePageInner() {
     </>
   )
 
-  const RowMobile = ({ project }: { project: typeof projects[0] }) => (
+  const rowMobile = (project: typeof projects[0]) => (
     <div className="md:hidden flex items-baseline justify-between">
-      <span className="font-black text-[14px] uppercase tracking-[0.02em]">{rowName(project)}</span>
+      {nameCell(project, 'font-black text-[14px] uppercase tracking-[0.02em]')}
       <span className="text-[14px] font-black">{project.year}</span>
     </div>
   )
@@ -489,7 +519,7 @@ function ArchivePageInner() {
             return (
               <div
                 key={project.slug}
-                onClick={() => handleFeaturedClick(projectHref(project, allProjects))}
+                onClick={() => { if (!editMode) handleFeaturedClick(projectHref(project, allProjects)) }}
                 className="archive-row block md:grid grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)_3.5rem] gap-x-4 px-6 md:px-10 py-0 cursor-pointer items-baseline"
                 style={{
                   color: isHovered ? color : undefined,
@@ -507,8 +537,8 @@ function ArchivePageInner() {
                 onMouseEnter={() => { setHoveredRow(`f-${project.slug}`); setActiveSlug(project.slug) }}
                 onMouseLeave={() => setHoveredRow(null)}
               >
-                <RowDesktop project={project} />
-                <RowMobile project={project} />
+                {rowDesktop(project)}
+                {rowMobile(project)}
               </div>
             )
           })}
@@ -545,8 +575,8 @@ function ArchivePageInner() {
                   onMouseEnter={() => { setHoveredRow(`a-${project.slug}`); setActiveSlug(project.slug) }}
                   onMouseLeave={() => setHoveredRow(null)}
                 >
-                  <RowDesktop project={project} />
-                  <RowMobile project={project} />
+                  {rowDesktop(project)}
+                  {rowMobile(project)}
                 </div>
               </motion.div>
               )

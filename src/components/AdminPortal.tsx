@@ -2153,7 +2153,7 @@ function MiscUploadPanel() {
   const [status, setStatus] = useState<string | null>(null)
   const [newTitle, setNewTitle] = useState('')
   const [newYear, setNewYear] = useState(new Date().getFullYear())
-  const [newMedium, setNewMedium] = useState<string[]>(['3D'])
+  const [newMedium, setNewMedium] = useState<string[]>(['3D', 'Motion'])
   // How MP4s in the batch upload: compressed to WebM or kept untouched.
   // 'original' is the escape hatch for clips the compression steps/bands.
   const [newQuality, setNewQuality] = useState<VideoQuality | 'original'>('standard')
@@ -2200,7 +2200,16 @@ function MiscUploadPanel() {
       .replace(/\s+/g, ' ')
       .trim()
 
-  const mediumOptions = ['3D', 'Generative', 'Motion', 'Illustration', 'Photography', 'Mixed']
+  // Misc has two sides and nothing else: anything tagged Generative goes
+  // left, the rest right (see isGenerative on /misc). So the picker is a
+  // two-way choice, not a multi-select of mediums that all collapse into
+  // those two anyway.
+  const MISC_SIDES = [
+    { label: '3D & Motion', value: ['3D', 'Motion'] },
+    { label: 'Generative', value: ['Generative'] },
+  ]
+  const sideOf = (m: string[] | string | undefined) =>
+    (Array.isArray(m) ? m : [m ?? '']).includes('Generative') ? 'Generative' : '3D & Motion'
 
   const inputStyle = "w-full px-3 py-2 rounded-lg text-[11px] bg-white/5 border border-white/10 text-white placeholder-white/20 outline-none focus:border-white/25 transition-colors"
   const labelStyle = "text-white/50 text-[8px] uppercase tracking-[0.12em] block mb-1"
@@ -2977,20 +2986,20 @@ function MiscUploadPanel() {
             <input type="number" value={newYear} onChange={e => setNewYear(parseInt(e.target.value) || 2026)} className={inputStyle} />
           </div>
           <div>
-            <label className={labelStyle}>Medium (select multiple)</label>
+            <label className={labelStyle}>Side</label>
             <div className="flex flex-wrap gap-1.5 mt-1">
-              {mediumOptions.map(m => (
+              {MISC_SIDES.map(m => (
                 <button
-                  key={m}
-                  onClick={() => setNewMedium(prev => prev.includes(m) ? prev.filter(x => x !== m) : [...prev, m])}
+                  key={m.label}
+                  onClick={() => setNewMedium(m.value)}
                   className="px-2.5 py-1 rounded-full text-[7px] uppercase tracking-[0.1em] font-bold transition-all"
                   style={{
-                    background: newMedium.includes(m) ? 'rgba(255,255,255,0.15)' : 'rgba(255,255,255,0.03)',
-                    border: `1px solid ${newMedium.includes(m) ? 'rgba(255,255,255,0.3)' : 'rgba(255,255,255,0.08)'}`,
-                    color: newMedium.includes(m) ? 'rgba(255,255,255,0.9)' : 'rgba(255,255,255,0.3)',
+                    background: (newMedium.length > 0 && sideOf(newMedium) === m.label) ? 'rgba(255,255,255,0.15)' : 'rgba(255,255,255,0.03)',
+                    border: `1px solid ${(newMedium.length > 0 && sideOf(newMedium) === m.label) ? 'rgba(255,255,255,0.3)' : 'rgba(255,255,255,0.08)'}`,
+                    color: (newMedium.length > 0 && sideOf(newMedium) === m.label) ? 'rgba(255,255,255,0.9)' : 'rgba(255,255,255,0.3)',
                   }}
                 >
-                  {m}
+                  {m.label}
                 </button>
               ))}
             </div>
@@ -3093,21 +3102,21 @@ function MiscUploadPanel() {
               onChange={e => setBulkApplyMedium(e.target.checked)}
               className="accent-white"
             />
-            Set medium:
+            Set side:
           </label>
           <div className={`flex gap-1 ${bulkApplyMedium ? '' : 'opacity-40 pointer-events-none'}`}>
-            {mediumOptions.map(m => (
+            {MISC_SIDES.map(m => (
               <button
-                key={m}
-                onClick={() => setBulkMedium(prev => prev.includes(m) ? prev.filter(x => x !== m) : [...prev, m])}
+                key={m.label}
+                onClick={() => setBulkMedium(m.value)}
                 className="px-2 py-0.5 rounded-full text-[6px] uppercase tracking-[0.08em] font-bold transition-all"
                 style={{
-                  background: bulkMedium.includes(m) ? 'rgba(255,255,255,0.15)' : 'transparent',
-                  border: `1px solid ${bulkMedium.includes(m) ? 'rgba(255,255,255,0.3)' : 'rgba(255,255,255,0.08)'}`,
-                  color: bulkMedium.includes(m) ? 'rgba(255,255,255,0.9)' : 'rgba(255,255,255,0.3)',
+                  background: (bulkMedium.length > 0 && sideOf(bulkMedium) === m.label) ? 'rgba(255,255,255,0.15)' : 'transparent',
+                  border: `1px solid ${(bulkMedium.length > 0 && sideOf(bulkMedium) === m.label) ? 'rgba(255,255,255,0.3)' : 'rgba(255,255,255,0.08)'}`,
+                  color: (bulkMedium.length > 0 && sideOf(bulkMedium) === m.label) ? 'rgba(255,255,255,0.9)' : 'rgba(255,255,255,0.3)',
                 }}
               >
-                {m}
+                {m.label}
               </button>
             ))}
           </div>
@@ -3263,7 +3272,7 @@ function MiscUploadPanel() {
                 {item.title}
               </span>
               <span className="w-[8%] text-white/40 text-[9px] font-mono">{item.year}</span>
-              <span className="w-[14%] text-white/40 text-[8px]">{Array.isArray(item.medium) ? item.medium.join(' · ') : item.medium}</span>
+              <span className="w-[14%] text-white/40 text-[8px]">{sideOf(item.medium)}</span>
               <span className="w-[18%] text-white/20 text-[7px] font-mono truncate">{item.fileName}</span>
               <div className="w-[16%] flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                 <button
@@ -3283,18 +3292,18 @@ function MiscUploadPanel() {
                 <input type="text" value={newTitle} list="misc-admin-project-tags" onChange={e => setNewTitle(e.target.value)} className={`${inputStyle} w-32`} placeholder="Title (project tag)" />
                 <input type="number" value={newYear} onChange={e => setNewYear(parseInt(e.target.value) || 2026)} className={`${inputStyle} w-16`} />
                 <div className="flex gap-1">
-                  {mediumOptions.map(m => (
+                  {MISC_SIDES.map(m => (
                     <button
-                      key={m}
-                      onClick={() => setNewMedium(prev => prev.includes(m) ? prev.filter(x => x !== m) : [...prev, m])}
+                      key={m.label}
+                      onClick={() => setNewMedium(m.value)}
                       className="px-2 py-0.5 rounded-full text-[6px] uppercase tracking-[0.08em] font-bold transition-all"
                       style={{
-                        background: newMedium.includes(m) ? 'rgba(255,255,255,0.15)' : 'transparent',
-                        border: `1px solid ${newMedium.includes(m) ? 'rgba(255,255,255,0.3)' : 'rgba(255,255,255,0.08)'}`,
-                        color: newMedium.includes(m) ? 'rgba(255,255,255,0.9)' : 'rgba(255,255,255,0.3)',
+                        background: (newMedium.length > 0 && sideOf(newMedium) === m.label) ? 'rgba(255,255,255,0.15)' : 'transparent',
+                        border: `1px solid ${(newMedium.length > 0 && sideOf(newMedium) === m.label) ? 'rgba(255,255,255,0.3)' : 'rgba(255,255,255,0.08)'}`,
+                        color: (newMedium.length > 0 && sideOf(newMedium) === m.label) ? 'rgba(255,255,255,0.9)' : 'rgba(255,255,255,0.3)',
                       }}
                     >
-                      {m}
+                      {m.label}
                     </button>
                   ))}
                 </div>
