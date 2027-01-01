@@ -1,6 +1,5 @@
 'use client'
 
-import { MailIcon, InstagramIcon, CopyrightIcon } from '@/components/FooterIcons'
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { upload } from '@vercel/blob/client'
@@ -8,10 +7,10 @@ import PageTransition from '@/components/PageTransition'
 import PageLoader from '@/components/PageLoader'
 import EmailPopup from '@/components/EmailPopup'
 import AdminPortal from '@/components/AdminPortal'
-import FooterBlurb from '@/components/FooterBlurb'
 import { useDarkMode } from '@/contexts/DarkModeContext'
 import { useEditMode } from '@/contexts/EditModeContext'
 import { FilterIcon, FilterGroup } from '@/components/IndexFilter'
+import SiteFooter from '@/components/SiteFooter'
 
 // Height of the fixed site header; the panels start below it.
 const HEADER_H = 66
@@ -996,7 +995,7 @@ function MediaPanel({
 }
 
 export default function ExperimentsPage() {
-  const { dark, fg, fg60, borderThick } = useDarkMode()
+  const { dark, fg } = useDarkMode()
   const [expandedSide, setExpandedSide] = useState<'left' | 'right' | null>(null)
   const [showEmail, setShowEmail] = useState(false)
   const [showAdmin, setShowAdmin] = useState(false)
@@ -1290,19 +1289,7 @@ export default function ExperimentsPage() {
         })()}
 
         {/* Footer — below media, scroll down to see */}
-        <footer className="px-6 md:px-10 py-5" style={{ borderTop: `3px solid ${borderThick}` }}>
-          <div className="flex items-center justify-between gap-4">
-            <div className="flex gap-3 flex-shrink-0">
-              <button onClick={() => setShowEmail(true)} className="w-14 h-14 rounded-full flex items-center justify-center text-[8px] uppercase tracking-[0.1em] font-bold hover:scale-105 transition-transform" style={{ border: `1.5px solid ${borderThick}` }} aria-label="Email" title="Email"><MailIcon /></button>
-              <a href="https://instagram.com/jordanscarter" target="_blank" rel="noopener noreferrer" className="w-14 h-14 rounded-full flex items-center justify-center text-[8px] uppercase tracking-[0.1em] font-bold hover:scale-105 transition-transform" style={{ border: `1.5px solid ${borderThick}` }} aria-label="Instagram" title="Instagram"><InstagramIcon /></a>
-            </div>
-            <FooterBlurb pageId="misc" className="hidden md:block text-[9px] leading-[1.5] tracking-[0.04em] uppercase max-w-2xl text-center" style={{ color: fg60 }} />
-            <div className="flex gap-3 flex-shrink-0">
-              <button onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} className="w-14 h-14 rounded-full flex items-center justify-center text-[16px] hover:scale-105 transition-transform" style={{ border: `1.5px solid ${borderThick}` }} aria-label="Back to top">↑</button>
-              <button onClick={() => setShowAdmin(true)} className="w-14 h-14 rounded-full flex items-center justify-center text-[8px] uppercase tracking-[0.1em] font-bold hover:scale-105 transition-transform" style={{ border: `1.5px solid ${borderThick}` }} aria-label="© 2026"><CopyrightIcon /></button>
-            </div>
-          </div>
-        </footer>
+        <SiteFooter pageId="misc" dark={dark} onEmail={() => setShowEmail(true)} onAdmin={() => setShowAdmin(true)} />
       </div>
       <EmailPopup show={showEmail} onClose={() => setShowEmail(false)} />
       <AdminPortal show={showAdmin} onClose={() => setShowAdmin(false)} />

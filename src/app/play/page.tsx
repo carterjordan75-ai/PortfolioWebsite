@@ -1,11 +1,11 @@
 'use client'
 
-import { MailIcon, InstagramIcon, CopyrightIcon } from '@/components/FooterIcons'
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
 import { gelHtml } from './gel'
 import EmailPopup from '@/components/EmailPopup'
 import AdminPortal from '@/components/AdminPortal'
 import { useDarkMode } from '@/contexts/DarkModeContext'
+import SiteFooter from '@/components/SiteFooter'
 
 const experiments = [{
   id: 'gel', title: 'Gel', html: gelHtml,
@@ -14,7 +14,7 @@ const experiments = [{
 }]
 
 export default function PlayPage() {
-  const { dark, fg, fg60, borderThick } = useDarkMode()
+  const { dark, fg, fg60 } = useDarkMode()
   const [index, setIndex] = useState(0)
   const [expanded, setExpanded] = useState(false)
   const [showInfo, setShowInfo] = useState(false)
@@ -26,8 +26,6 @@ export default function PlayPage() {
   const infoPanel = useRef<HTMLDivElement>(null)
   const piece = experiments[index]
   const background = dark ? '#0a0a0a' : '#f5f5f0'
-  const circle = { border: `1.5px solid ${borderThick}`, color: fg }
-  const buttonClass = 'w-14 h-14 rounded-full flex items-center justify-center text-[8px] uppercase tracking-[0.1em] font-bold hover:scale-105 transition-transform'
   const closeExpanded = useCallback(() => {
     setExpanded(false)
     setShowInfo(false)
@@ -104,15 +102,7 @@ export default function PlayPage() {
           <button onClick={() => go(1)} aria-label="Next experiment">→</button>
         </div>}
       </main>
-      <footer className="play-footer px-6 md:px-10 py-5" style={{ borderTop: `1px solid ${borderThick}` }}>
-        <div className="flex items-center justify-between gap-4">
-          <div className="flex gap-3">
-            <button onClick={() => setShowEmail(true)} className={buttonClass} style={circle} aria-label="Email" title="Email"><MailIcon /></button>
-            <a href="https://instagram.com/jordanscarter" target="_blank" rel="noopener noreferrer" className={buttonClass} style={circle} aria-label="Instagram" title="Instagram"><InstagramIcon /></a>
-          </div>
-          <button onClick={() => setShowAdmin(true)} className={buttonClass} style={circle} aria-label="© 2026"><CopyrightIcon /></button>
-        </div>
-      </footer>
+      <SiteFooter blurb={false} dark={dark} onEmail={() => setShowEmail(true)} onAdmin={() => setShowAdmin(true)} />
       <EmailPopup show={showEmail} onClose={() => setShowEmail(false)} />
       <AdminPortal show={showAdmin} onClose={() => setShowAdmin(false)} />
       <style jsx>{`
