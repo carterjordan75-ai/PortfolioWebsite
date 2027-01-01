@@ -297,7 +297,11 @@ export default function ProjectPage({ params }: { params: { slug: string } }) {
       window.removeEventListener('resize', onScroll)
       if (rafId !== null) cancelAnimationFrame(rafId)
     }
-  }, [visibleMedia])
+    // adminLoading / loaderDone: while either holds, the page returns the
+    // loader instead of the media column, so rightColRef is null and this
+    // bailed — and with visibleMedia already set it never re-ran, leaving
+    // no video the audio source (everything muted, no sound button).
+  }, [visibleMedia, adminLoading, loaderDone])
 
   // Mirror the latest admin media into local state — used by the inline
   // media manager + by getProjectMedia() when rendering the page.
