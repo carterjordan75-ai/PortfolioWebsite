@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { copy, del, list } from '@vercel/blob'
 import { blobConfigured, listVersionedJson, writeVersionedJson } from '@/lib/blobStore'
+import { removeRefs, countRefs, describeUsage } from '@/lib/mediaRefs'
 
 /**
  * Rename / move a media blob WITHOUT breaking anything that points at it.
@@ -121,6 +122,76 @@ export async function POST(request: NextRequest) {
         { error: `Files under ${reserved} are managed by their own panel (Look archive / Dailies) and can't be renamed or moved from here.` },
         { status: 400, ...NO_CACHE },
       )
+    }
+
+    // ── usage / delete ──────────────────────────────────────────────
+    // `usage` lists every place the file is shown (for the confirm).
+    // `delete` removes the file from the site: strip every reference from
+    // every state document FIRST, and only delete the blob once all those
+    // rewrites landed. If any rewrite fails the file is kept, so nothing
+    // is ever left pointing at a dead URL. This is an explicit, confirmed
+    // "delete everywhere" — never a side effect of removing one reference.
+    if (action === 'usage' || action === 'delete') {
+      const docs = await listVersionedJson('state/')
+      const usedIn: string[] = []
+      const failures: string[] = []
+      const parsed: Array<{ key: string; doc: unknown }> = []
+      // The URL appears in the text but not as a whole value (e.g. inside
+      // a JSON-encoded string field). We can't strip that cleanly, so a
+      // delete is refused rather than leave a dead reference behind.
+      const embedded: string[] = []
+      for (const d of docs) {
+        try {
+          const res = await fetch(d.url, { cache: 'no-store' })
+          if (!res.ok) { failures.push(d.key); continue }
+          const text = await res.text()
+          if (!text.includes(url)) continue
+          const doc = JSON.parse(text)
+          if (countRefs(doc, url) === 0) { embedded.push(d.key); continue }
+          parsed.push({ key: d.key, doc })
+          usedIn.push(...describeUsage(d.key, doc, url))
+        } catch {
+          failures.push(d.key)
+        }
+      }
+      if (action === 'usage') {
+        return NextResponse.json({ success: failures.length === 0, usedIn, failures, embedded }, NO_CACHE)
+      }
+      if (embedded.length > 0) {
+        return NextResponse.json(
+          { error: `The file is referenced inside ${embedded.join(', ')} in a way that can't be removed automatically — nothing was deleted.` },
+          { status: 409, ...NO_CACHE },
+        )
+      }
+      if (failures.length > 0) {
+        return NextResponse.json(
+          { error: `Couldn't read ${failures.join(', ')} to check where the file is used — nothing was deleted.` },
+          { status: 500, ...NO_CACHE },
+        )
+      }
+      let refsRemoved = 0
+      const docsChanged: string[] = []
+      for (const { key, doc } of parsed) {
+        try {
+          const stats = { n: 0 }
+          const next = removeRefs(doc, url, stats)
+          if (stats.n === 0) continue
+          await writeVersionedJson(key, next)
+          docsChanged.push(key)
+          refsRemoved += stats.n
+        } catch {
+          failures.push(key)
+        }
+      }
+      if (failures.length > 0) {
+        return NextResponse.json(
+          { error: `Removed from ${docsChanged.length} place(s), but ${failures.join(', ')} could not be updated — the file was kept so nothing breaks. Try again.`, docsChanged },
+          { status: 500, ...NO_CACHE },
+        )
+      }
+      const blob = await findBlob(oldPathname)
+      if (blob) await del(blob.url)
+      return NextResponse.json({ success: true, deleted: !!blob, refsRemoved, docsChanged, usedIn }, NO_CACHE)
     }
 
     const ext = extOf(oldPathname)

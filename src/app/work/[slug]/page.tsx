@@ -1148,7 +1148,7 @@ Contact: carterjordan75@gmail.com`
               onChange={(next) => setLocalMedia(next)}
               // Featured projects auto-mirror their uploads into /misc. The
               // drawer prompts the user for tags once per Add batch.
-              mirror={project.featured ? { client: project.client, year: project.year } : undefined}
+              mirror={project.featured ? { client: project.client, year: project.year, gen: (project as { category?: string }).category === 'gen' || (project.tags || []).includes('Generative') } : undefined}
             />
           </>
         )}

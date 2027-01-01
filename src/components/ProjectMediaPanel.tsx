@@ -118,7 +118,7 @@ type Props = {
    * title. Pass this from the project page only when the project is
    * featured.
    */
-  mirror?: { client: string; year?: number | string }
+  mirror?: { client: string; year?: number | string; gen?: boolean }
 }
 
 function slugify(s: string, max = 50): string {
@@ -146,7 +146,9 @@ export default function ProjectMediaPanel({ slug, client, open, onClose, media, 
   // (i.e. the project IS featured), default OFF otherwise. Whatever the
   // checkbox says at the time of upload is what runs.
   const [mirrorOn, setMirrorOn] = useState<boolean>(!!mirror)
-  const [mirrorTagsInput, setMirrorTagsInput] = useState<string>('3D')
+  // Misc has two sides, so the mirror picks one: Generative (left) or
+  // 3D & Motion (right). Defaults to the project's own side.
+  const [mirrorSide, setMirrorSide] = useState<'3d' | 'gen'>(mirror?.gen ? 'gen' : '3d')
   // Library picker — opens a left-side drawer of every existing Blob so the
   // user can reuse media without re-uploading (e.g. surface a home video in
   // a new project).
@@ -235,6 +237,78 @@ export default function ProjectMediaPanel({ slug, client, open, onClose, media, 
       .filter(it => sectionOf(it.pathname) === `projects/${slug}` && !placed.has(it.url))
       .sort((a, b) => (b.uploadedAt || '').localeCompare(a.uploadedAt || ''))
   }, [storageItems, media, slug])
+
+  // Everything that belongs to this project: every file in its Blob
+  // folder, plus anything on the page that lives elsewhere (a home video
+  // picked from the library). `onPage` drives the tick.
+  const projectFiles = useMemo(() => {
+    const placed = new Set(media.map(m => m.path).filter(Boolean) as string[])
+    const out: Array<{ url: string; name: string; size: number; uploadedAt?: string; onPage: boolean; from?: string }> = []
+    const seen = new Set<string>()
+    for (const it of storageItems) {
+      if (sectionOf(it.pathname) !== `projects/${slug}`) continue
+      seen.add(it.url)
+      out.push({ url: it.url, name: it.pathname.split('/').pop() || it.pathname, size: it.size, uploadedAt: it.uploadedAt, onPage: placed.has(it.url) })
+    }
+    for (const m of media) {
+      if (!m.path || seen.has(m.path)) continue
+      seen.add(m.path)
+      const meta = metaByUrl.get(m.path)
+      out.push({
+        url: m.path,
+        name: m.name || m.path.split('/').pop() || m.path,
+        size: meta?.size ?? 0,
+        uploadedAt: meta?.uploadedAt,
+        onPage: true,
+        from: meta ? sectionOf(meta.pathname) : (m.path.startsWith('/assets/') ? 'repo' : 'elsewhere'),
+      })
+    }
+    return out.sort((a, b) => (b.uploadedAt || '').localeCompare(a.uploadedAt || ''))
+  }, [storageItems, media, slug, metaByUrl])
+
+  // Delete a file from the whole site: ask the server where it's used,
+  // confirm with that list, then the server strips every reference and
+  // only then removes the file. Vercel Blob has no trash.
+  const [deletingUrl, setDeletingUrl] = useState<string | null>(null)
+  const deleteFromSite = async (url: string, name: string) => {
+    if (!/^https?:\/\//.test(url)) {
+      setStatus('✗ That file is committed in the repo, not uploaded — it can\'t be deleted here')
+      setTimeout(() => setStatus(null), 4000)
+      return
+    }
+    setDeletingUrl(url)
+    try {
+      const u = await fetch('/api/media-manage', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'usage', url }),
+      }).then(r => r.json())
+      const places: string[] = Array.from(new Set((u.usedIn || []) as string[]))
+      const ok = window.confirm(
+        `Delete "${name}" from the site?\n\n` +
+        (places.length
+          ? `It will be removed from:\n${places.map(p => `  • ${p}`).join('\n')}\n\n`
+          : 'Nothing on the site uses it.\n\n') +
+        'The file is deleted permanently. This can\'t be undone.',
+      )
+      if (!ok) { setDeletingUrl(null); return }
+      setStatus('⟳ Deleting…')
+      const res = await fetch('/api/media-manage', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'delete', url }),
+      })
+      const d = await res.json().catch(() => ({}))
+      if (!res.ok || !d.success) throw new Error(d.error || `HTTP ${res.status}`)
+      if (indexPreview === url) setIndexPreview('')
+      setStorageItems(prev => prev.filter(it => it.url !== url))
+      await refreshAfterManage()
+      setStatus(`✓ Deleted ${name}`)
+      setTimeout(() => setStatus(null), 2400)
+    } catch (err) {
+      setStatus(`✗ Delete failed: ${err instanceof Error ? err.message : String(err)}`)
+      setTimeout(() => setStatus(null), 6000)
+    }
+    setDeletingUrl(null)
+  }
 
   const hiddenCount = useMemo(() => media.filter(m => m.hidden).length, [media])
 
@@ -425,7 +499,7 @@ export default function ProjectMediaPanel({ slug, client, open, onClose, media, 
     // prompt() — the user can see the mirror config the whole time and
     // toggle per batch without a dialog.
     const mirrorTags = mirrorOn
-      ? mirrorTagsInput.split(',').map(s => s.trim()).filter(Boolean)
+      ? (mirrorSide === 'gen' ? ['Generative'] : ['3D', 'Motion'])
       : null
     setUploading(true)
     setStatus(null)
@@ -696,6 +770,9 @@ export default function ProjectMediaPanel({ slug, client, open, onClose, media, 
 
             {/* Item list */}
             <div className="flex-1 overflow-y-auto px-5 py-4 space-y-2">
+              <p className="text-white/50 text-[8px] uppercase tracking-[0.12em] font-bold">
+                On the page ({media.length})
+              </p>
               {media.length === 0 && (
                 <p className="text-white/30 text-[9px] py-8 text-center">
                   No media yet. Click <span className="text-white/60 font-bold">Add</span> below to upload.
@@ -967,7 +1044,8 @@ export default function ProjectMediaPanel({ slug, client, open, onClose, media, 
                     <button
                       onClick={() => handleDelete(i)}
                       className="px-2 py-1 rounded text-[8px] text-red-400/60 hover:text-red-400 hover:bg-red-400/10 transition-all"
-                      aria-label="Delete"
+                      aria-label="Remove from page"
+                      title="Remove from the page — the file stays in Project media below"
                     >
                       ✕
                     </button>
@@ -975,45 +1053,60 @@ export default function ProjectMediaPanel({ slug, client, open, onClose, media, 
                 )
               })}
 
-              {/* Files in this project's Blob folder that no slot points
-                  at — replaced-away files and stray uploads. They can be
-                  placed back without re-uploading. Removing a row above
-                  (✕) sends its file here rather than deleting anything;
-                  actually deleting files stays the Storage manager's job. */}
-              {folderLeftovers.length > 0 && (
+              {/* Project media: every file that belongs to this project —
+                  its Blob folder plus anything on the page from elsewhere.
+                  Ticked = on the page. Untick takes it off the page (the
+                  file stays); Delete removes it from the whole site. */}
+              {projectFiles.length > 0 && (
                 <div className="pt-4 mt-3 border-t border-white/10 space-y-2">
                   <p className="text-white/50 text-[8px] uppercase tracking-[0.12em] font-bold">
-                    In this project&apos;s folder, not on the page ({folderLeftovers.length})
+                    Project media ({projectFiles.length})
+                    <span className="text-white/30 font-normal normal-case tracking-normal ml-2">
+                      ticked = on the page
+                    </span>
                   </p>
-                  {folderLeftovers.map((f) => {
-                    const fname = f.pathname.split('/').pop() || f.pathname
+                  {projectFiles.map((f) => {
                     const date = formatDate(f.uploadedAt)
                     return (
                       <div
                         key={f.url}
-                        className="flex items-center gap-3 p-2 rounded-lg border border-dashed border-white/12 bg-white/2"
+                        className={`flex items-center gap-3 p-2 rounded-lg border ${f.onPage ? 'border-white/10 bg-white/3' : 'border-dashed border-white/12 bg-white/2'}`}
+                        style={{ opacity: deletingUrl === f.url ? 0.5 : 1 }}
                       >
+                        <input
+                          type="checkbox"
+                          checked={f.onPage}
+                          onChange={() => {
+                            if (f.onPage) persist(media.filter(m => m.path !== f.url))
+                            else persist([...media, { name: f.name, path: f.url }])
+                          }}
+                          className="accent-green-400 cursor-pointer flex-shrink-0 w-3.5 h-3.5"
+                          title={f.onPage ? 'On the page — untick to take it off (the file stays here)' : 'Not on the page — tick to place it (no re-upload)'}
+                        />
                         <div className="w-14 h-14 rounded overflow-hidden bg-black flex-shrink-0">
-                          {isVideo(f.pathname) ? (
-                            <video src={f.url} muted className="w-full h-full object-cover" />
+                          {isVideo(f.url) ? (
+                            <video src={f.url} muted preload="metadata" className="w-full h-full object-cover" />
                           ) : (
                             // eslint-disable-next-line @next/next/no-img-element
                             <img src={f.url} alt="" className="w-full h-full object-cover" loading="lazy" />
                           )}
                         </div>
                         <div className="flex-1 min-w-0">
-                          <p className="text-white/70 text-[10px] break-all leading-snug">{fname}</p>
+                          <p className="text-white/70 text-[10px] break-all leading-snug">{f.name}</p>
                           <p className="text-white/35 text-[7px] uppercase tracking-[0.08em] mt-0.5">
-                            {f.size > 0 ? formatSize(f.size) : ''}
-                            {date ? `${f.size > 0 ? ' · ' : ''}added ${date}` : ''}
+                            {f.onPage ? 'on the page' : 'not on the page'}
+                            {f.size > 0 ? ` · ${formatSize(f.size)}` : ''}
+                            {date ? ` · added ${date}` : ''}
+                            {f.from ? ` · from ${f.from}` : ''}
                           </p>
                         </div>
                         <button
-                          onClick={() => persist([...media, { name: fname, path: f.url }])}
-                          className="px-2.5 py-1 rounded text-[7px] uppercase tracking-[0.1em] font-bold text-green-400/80 border border-green-400/30 hover:bg-green-400/10 transition-all flex-shrink-0"
-                          title="Add this file to the page (it keeps its existing URL — no re-upload)"
+                          onClick={() => deleteFromSite(f.url, f.name)}
+                          disabled={deletingUrl !== null}
+                          className="px-2.5 py-1 rounded text-[7px] uppercase tracking-[0.1em] font-bold text-red-400/75 border border-red-400/30 hover:bg-red-400/10 hover:text-red-400 transition-all flex-shrink-0 disabled:opacity-40"
+                          title="Delete this file from the whole site — shows where it's used first"
                         >
-                          + Place
+                          {deletingUrl === f.url ? '…' : 'Delete from site'}
                         </button>
                       </div>
                     )
@@ -1067,14 +1160,16 @@ export default function ProjectMediaPanel({ slug, client, open, onClose, media, 
                   />
                   Mirror to /misc
                 </label>
-                <input
-                  type="text"
-                  value={mirrorTagsInput}
-                  onChange={(e) => setMirrorTagsInput(e.target.value)}
+                <select
+                  value={mirrorSide}
+                  onChange={(e) => setMirrorSide(e.target.value as '3d' | 'gen')}
                   disabled={!mirrorOn}
-                  placeholder="Tags: 3D, Motion"
-                  className="flex-1 px-2 py-1 rounded bg-white/5 border border-white/10 text-white/80 placeholder-white/20 outline-none focus:border-white/25 text-[9px] tracking-normal normal-case disabled:opacity-30"
-                />
+                  className="flex-1 px-2 py-1 rounded bg-white/5 border border-white/10 text-white/80 outline-none focus:border-white/25 cursor-pointer text-[9px] disabled:opacity-30"
+                  title="Which side of /misc the card lands on"
+                >
+                  <option value="3d" className="bg-zinc-900">3D &amp; Motion</option>
+                  <option value="gen" className="bg-zinc-900">Generative</option>
+                </select>
               </div>
               {mirrorOn && (
                 <p className="text-white/35 text-[7px] uppercase tracking-[0.1em] -mt-1">
